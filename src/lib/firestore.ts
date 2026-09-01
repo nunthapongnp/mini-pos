@@ -30,6 +30,11 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
 };
 
 // ==================== Branches ====================
+export const getBranch = async (branchId: string): Promise<Branch | null> => {
+  const snap = await getDoc(doc(db, 'branches', branchId));
+  return snap.exists() ? ({ branch_id: snap.id, ...snap.data() } as Branch) : null;
+};
+
 export const getBranches = async (): Promise<Branch[]> => {
   const snap = await getDocs(collection(db, 'branches'));
   return snap.docs.map((d) => ({ branch_id: d.id, ...d.data() }) as Branch);

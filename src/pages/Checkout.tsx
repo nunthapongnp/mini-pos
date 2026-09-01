@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useCartStore, useShiftStore, useAuthStore, useOnlineStore } from '../stores';
-import { createTransaction, getTransactionsByShift, getBranches } from '../lib/firestore';
+import { createTransaction, getTransactionsByShift, getBranch } from '../lib/firestore';
 import { ArrowLeft, Banknote, CheckCircle2, Delete, QrCode } from 'lucide-react';
 import { Button } from '@heroui/react';
 import type { Transaction } from '../types';
@@ -27,7 +27,8 @@ export default function Checkout() {
   const [discount, setDiscount] = useState(0);
   const [successData, setSuccessData] = useState<SuccessData>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [branchPrefix, setBranchPrefix] = useState('A');
+  const [branchPrefix, setBranchPrefix] = useState('');
+  const [branchWarning, setBranchWarning] = useState('');
 
   useEffect(() => {
     if (items.length === 0 && !successData) {
@@ -37,11 +38,25 @@ export default function Checkout() {
 
   useEffect(() => {
     const fetchPrefix = async () => {
+      const branchId = userProfile?.branch_id;
+      if (!branchId) {
+        setBranchPrefix('');
+        setBranchWarning('ไม่พบข้อมูลสาขาในบัญชีของคุณ กรุณาตรวจสอบการตั้งค่า');
+        return;
+      }
       try {
-        const branches = await getBranches();
-        const branch = branches.find(b => b.branch_id === userProfile?.branch_id);
-        if (branch?.branch_prefix) setBranchPrefix(branch.branch_prefix);
-      } catch (e) { /* use default */ }
+        const branch = await getBranch(branchId);
+        if (branch?.branch_prefix) {
+          setBranchPrefix(branch.branch_prefix);
+          setBranchWarning('');
+        } else {
+          setBranchPrefix('');
+          setBranchWarning('ไม่พบสาขาที่เชื่อมกับบัญชีของคุณ กรุณาตรวจสอบการตั้งค่า');
+        }
+      } catch (e) {
+        setBranchPrefix('');
+        setBranchWarning('ไม่สามารถโหลดข้อมูลสาขาได้');
+      }
     };
     fetchPrefix();
   }, [userProfile?.branch_id]);
@@ -51,6 +66,7 @@ export default function Checkout() {
   const receivedAmount = inputValue ? parseFloat(inputValue) || 0 : 0;
   const change = Math.max(0, receivedAmount - netTotal);
   const totalQty = items.reduce((acc, item) => acc + item.qty, 0);
+  const cashInsufficient = receivedAmount > 0 && receivedAmount < netTotal;
 
   const handleNumpadClick = (val: string) => {
     if (val === 'C') {
@@ -68,7 +84,10 @@ export default function Checkout() {
       return;
     }
 
-    setInputValue((prev) => `${prev}${val}`);
+    setInputValue((prev) => {
+      const next = `${prev}${val}`;
+      return next.replace(/^0+(?=\d)/, '');
+    });
   };
 
   const handleQuickAmount = (amount: number) => {
@@ -93,6 +112,11 @@ export default function Checkout() {
   const handlePayment = async (method: PaymentMethod) => {
     if (receivedAmount < netTotal && method === 'cash') {
       toast.error('เงินรับมาไม่พอ');
+      return;
+    }
+
+    if (!branchPrefix) {
+      toast.error('ไม่พบข้อมูลสาขา ไม่สามารถสร้างคิวได้');
       return;
     }
 
@@ -183,8 +207,16 @@ export default function Checkout() {
               <ArrowLeft size={18} />
             </Button>
             <h1 className="text-2xl font-black text-[var(--pos-text)]">Payment</h1>
-            <span className="queue-badge ml-auto">{branchPrefix}</span>
+            <span className="queue-badge ml-auto">
+              {branchPrefix ? branchPrefix : '—'}
+            </span>
           </div>
+
+          {branchWarning && (
+            <p className="mt-2 rounded-lg bg-[#fff4dc] px-3 py-2 text-xs font-semibold text-[#8a5f00]">
+              {branchWarning}
+            </p>
+          )}
 
           <div className="mt-4 rounded-lg bg-[#f7f8f3] p-3">
             <div className="mb-2 flex items-center justify-between">
@@ -279,6 +311,12 @@ export default function Checkout() {
             </Button>
           </div>
 
+          {cashInsufficient && (
+            <p className="mb-2 text-center text-xs font-semibold text-red-600">
+              เงินรับมาไม่พอ ฿{receivedAmount.toLocaleString()} / ฿{netTotal.toLocaleString()}
+            </p>
+          )}
+
           <div className="mt-3 grid grid-cols-3 gap-2">
             <Button
               variant="secondary"
@@ -290,8 +328,8 @@ export default function Checkout() {
             <Button
               variant="primary"
               onPress={() => handlePayment('cash')}
-              isDisabled={isProcessing}
-              className="pos-btn-primary min-h-11 w-full text-sm"
+              isDisabled={isProcessing || cashInsufficient}
+              className="pos-btn-primary min-h-11 w-full text-sm disabled:opacity-50"
             >
               <Banknote size={16} /> Cash
             </Button>
