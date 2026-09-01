@@ -84,10 +84,19 @@ export default function Orders() {
   });
 
   const handleUpdateStatus = async (txId: string, newStatus: Transaction['status']) => {
+    const prevStatus = transactions.find((t) => t.tx_id === txId)?.status;
+    setTransactions((prev) =>
+      prev.map((t) => (t.tx_id === txId ? { ...t, status: newStatus } : t))
+    );
     try {
       await updateTransaction(txId, { status: newStatus });
       toast.success(newStatus === 'served' ? 'เสิร์ฟอาหารแล้ว' : 'ย้อนกลับสถานะสำเร็จ');
     } catch (error) {
+      if (prevStatus) {
+        setTransactions((prev) =>
+          prev.map((t) => (t.tx_id === txId ? { ...t, status: prevStatus } : t))
+        );
+      }
       toast.error('เกิดข้อผิดพลาดในการอัปเดตสถานะ');
     }
   };
