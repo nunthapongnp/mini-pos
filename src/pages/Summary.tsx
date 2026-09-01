@@ -1,0 +1,214 @@
+import { useState, useEffect } from 'react';
+import { NumericFormat } from 'react-number-format';
+import { useShiftStore } from '../stores';
+import { getTransactionsByShift } from '../lib/firestore';
+import { Wallet, Banknote, CreditCard, Receipt, TrendingDown, TrendingUp, Calculator, type LucideIcon } from 'lucide-react';
+import { Card, CardContent, CardHeader, Separator } from '@heroui/react';
+
+interface Transaction {
+  tx_id: string;
+  status: 'completed' | 'served' | 'cancelled';
+  payment_method: 'cash' | 'transfer';
+  net_total?: number;
+  discount?: number;
+}
+
+export default function Summary() {
+  const { currentShift } = useShiftStore();
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [actualCash, setActualCash] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const fetchTransactions = async () => {
+      if (!currentShift?.shift_id) {
+        setLoading(false);
+        return;
+      }
+      
+      try {
+        const data = await getTransactionsByShift(currentShift.shift_id);
+        setTransactions(data as Transaction[]);
+      } catch (error) {
+        console.error('Error fetching transactions:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTransactions();
+  }, [currentShift]);
+
+  if (!currentShift) {
+    return (
+      <div className="flex h-full min-h-[500px] items-center justify-center bg-[#f3f4ef] p-6">
+        <div className="pos-card p-8 text-center">
+          <h2 className="text-2xl font-black text-[var(--pos-text)]">ไม่มีข้อมูลกะปัจจุบัน</h2>
+          <p className="mt-2 text-[var(--pos-muted)]">เปิดร้านเพื่อเริ่มบันทึกยอดขาย</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-full min-h-[500px] items-center justify-center bg-[#f3f4ef]">
+        <div className="text-xl font-bold text-[var(--pos-muted)]">กำลังโหลด...</div>
+      </div>
+    );
+  }
+
+  const startingCash = currentShift.starting_cash || 0;
+  const validTx = transactions.filter(t => t.status !== 'cancelled');
+  
+  const cashSales = validTx
+    .filter(t => t.payment_method === 'cash')
+    .reduce((sum, t) => sum + (t.net_total || 0), 0);
+    
+  const transferSales = validTx
+    .filter(t => t.payment_method === 'transfer')
+    .reduce((sum, t) => sum + (t.net_total || 0), 0);
+    
+  const totalDiscounts = validTx
+    .reduce((sum, t) => sum + (t.discount || 0), 0);
+    
+  const netSales = cashSales + transferSales;
+  const billsCount = validTx.length;
+  
+  const systemCalculatedCash = startingCash + cashSales;
+  
+  const parsedActualCash = actualCash !== '' ? parseFloat(actualCash) : 0;
+  const cashDifference = parsedActualCash - systemCalculatedCash;
+  const ownerTransferAmount = Math.max(0, parsedActualCash - startingCash);
+
+  const StatCard = ({ icon: Icon, title, value, colorClass }: { icon: LucideIcon, title: string, value: number, colorClass: string }) => (
+    <Card className="pos-card-flat">
+      <CardContent className="flex flex-row items-center p-4">
+        <div className={`mr-4 grid h-12 w-12 place-items-center rounded-lg ${colorClass}`}>
+          <Icon size={24} />
+        </div>
+        <div>
+          <p className="mb-1 text-sm font-bold text-[var(--pos-muted)]">{title}</p>
+          <p className="text-xl font-black text-[var(--pos-text)]">
+            {new Intl.NumberFormat('th-TH', { minimumFractionDigits: 0 }).format(value)}
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <div className="min-h-full overflow-y-auto bg-[#f3f4ef] p-5 pb-10 lg:p-8">
+      <header className="mb-6">
+        <h1 className="text-3xl font-black text-[var(--pos-text)]">Accounting</h1>
+        <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">สรุปยอดขายและคำนวณเงินสดของกะปัจจุบัน</p>
+      </header>
+      
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        <StatCard 
+          icon={Wallet} 
+          title="เงินทอนตั้งต้น" 
+          value={startingCash} 
+          colorClass="bg-[#eef1eb] text-[var(--pos-muted)]"
+        />
+        <StatCard 
+          icon={Banknote} 
+          title="ยอดขายเงินสด" 
+          value={cashSales} 
+          colorClass="bg-[#e6f8ea] text-emerald-700"
+        />
+        <StatCard 
+          icon={CreditCard} 
+          title="ยอดขายเงินโอน" 
+          value={transferSales} 
+          colorClass="bg-[var(--pos-teal-soft)] text-[var(--pos-teal)]"
+        />
+        <StatCard 
+          icon={TrendingDown} 
+          title="ส่วนลดรวม" 
+          value={totalDiscounts} 
+          colorClass="bg-red-50 text-red-600"
+        />
+        <StatCard 
+          icon={TrendingUp} 
+          title="ยอดขายรวม" 
+          value={netSales} 
+          colorClass="bg-[var(--pos-yellow-soft)] text-[#856000]"
+        />
+        <StatCard 
+          icon={Receipt} 
+          title="จำนวนบิล" 
+          value={billsCount} 
+          colorClass="bg-[#eef1fb] text-[#4057a8]"
+        />
+      </div>
+
+      <Card className="pos-card-flat overflow-hidden">
+        <CardHeader className="flex items-center border-b border-[var(--pos-border)] bg-white p-4 font-black text-[var(--pos-text)]">
+          <Calculator className="mr-2" size={20} />
+          คำนวณเงินสดลิ้นชัก
+        </CardHeader>
+        
+        <CardContent className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-default-700 mb-2">
+                  ระบบคำนวณได้ (ทอนตั้งต้น + ขายเงินสด)
+                </label>
+                <div className="rounded-lg border border-[var(--pos-border)] bg-[#f7f8f3] p-3 text-2xl font-black text-[var(--pos-text)]">
+                  ฿ {new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2 }).format(systemCalculatedCash)}
+                </div>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-default-700 mb-2">
+                  กรอกจำนวนเงินสดที่นับได้จริง
+                </label>
+                <NumericFormat
+                  value={actualCash}
+                  onValueChange={(values) => {
+                    setActualCash(values.value);
+                  }}
+                  thousandSeparator=","
+                  prefix="฿ "
+                  placeholder="฿ 0"
+                  allowNegative={false}
+                  className="pos-input w-full p-3 text-2xl font-black text-[var(--pos-teal)]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-6 rounded-lg border border-[var(--pos-border)] bg-[#f7f8f3] p-6">
+              <div>
+                <p className="mb-2 text-sm font-bold text-[var(--pos-muted)]">ส่วนต่าง (นับจริง - ระบบ)</p>
+                <div className={`text-2xl font-bold flex items-center ${
+                  cashDifference > 0 ? 'text-emerald-600' : cashDifference < 0 ? 'text-red-600' : 'text-[var(--pos-text)]'
+                }`}>
+                  {cashDifference > 0 ? '+' : ''}
+                  ฿ {new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2 }).format(cashDifference)}
+                </div>
+                {cashDifference < 0 && (
+                  <p className="mt-1 text-sm font-bold text-red-500">เงินสดขาด</p>
+                )}
+                {cashDifference > 0 && (
+                  <p className="mt-1 text-sm font-bold text-emerald-600">เงินสดเกิน</p>
+                )}
+              </div>
+
+              <Separator />
+
+              <div>
+                <p className="mb-2 text-sm font-bold text-[var(--pos-muted)]">ยอดที่ต้องโอนให้เจ้าของ</p>
+                <p className="mb-2 text-xs text-[var(--pos-muted)]">(เงินสดที่นับได้จริง - เงินทอนตั้งต้น)</p>
+                <div className="text-3xl font-black text-[#926a00]">
+                  ฿ {new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2 }).format(ownerTransferAmount)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
