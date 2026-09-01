@@ -171,9 +171,6 @@ export default function POS() {
                     </p>
                     <div className="mt-auto flex items-center justify-between pt-4">
                       <span className="text-xl font-black text-[var(--pos-teal)]">฿{menu.price.toLocaleString()}</span>
-                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-[var(--pos-yellow)] text-[#141712] transition group-active:scale-95">
-                        <Plus size={18} />
-                      </span>
                     </div>
                   </div>
                 </button>
