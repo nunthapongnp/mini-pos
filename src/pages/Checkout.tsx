@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useCartStore, useShiftStore, useAuthStore, useOnlineStore } from '../stores';
-import { createTransaction, getTransactionsByShift, getBranches } from '../lib/firestore';
+import { createTransaction, getTransactionsByShift, getBranch } from '../lib/firestore';
 import { ArrowLeft, Banknote, CheckCircle2, Delete, QrCode } from 'lucide-react';
 import { Button } from '@heroui/react';
 import type { Transaction } from '../types';
@@ -38,9 +38,14 @@ export default function Checkout() {
 
   useEffect(() => {
     const fetchPrefix = async () => {
+      const branchId = userProfile?.branch_id;
+      if (!branchId) {
+        setBranchPrefix('');
+        setBranchWarning('ไม่พบข้อมูลสาขาในบัญชีของคุณ กรุณาตรวจสอบการตั้งค่า');
+        return;
+      }
       try {
-        const branches = await getBranches();
-        const branch = branches.find(b => b.branch_id === userProfile?.branch_id);
+        const branch = await getBranch(branchId);
         if (branch?.branch_prefix) {
           setBranchPrefix(branch.branch_prefix);
           setBranchWarning('');
