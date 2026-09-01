@@ -92,7 +92,7 @@ export default function POS() {
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#f3f4ef] xl:flex-row">
+    <div className="flex h-full min-h-0 w-full flex-col overflow-scroll bg-[#f3f4ef] xl:flex-row">
       <aside className="flex w-full shrink-0 flex-col gap-4 border-b border-[var(--pos-border)] bg-white p-5 xl:w-64 xl:border-b-0 xl:border-r">
         <div>
           <p className="text-sm font-semibold text-[var(--pos-muted)]">Choose Menu</p>

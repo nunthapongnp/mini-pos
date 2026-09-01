@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, ShoppingCart,
@@ -8,7 +8,7 @@ import {
 import { NumericFormat } from 'react-number-format';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
-import { openShift as openShiftDB, closeShift as closeShiftDB } from '../lib/firestore';
+import { openShift as openShiftDB, closeShift as closeShiftDB, getActiveShift } from '../lib/firestore';
 import { useAuthStore, useOnlineStore, useShiftStore } from '../stores';
 import { toast } from 'sonner';
 import {
@@ -68,6 +68,24 @@ export default function Layout() {
     }
   };
 
+  useEffect(() => {
+    const branchId = userProfile?.branch_id;
+    if (!branchId) return;
+
+    const restoreActiveShift = async () => {
+      try {
+        const activeShift = await getActiveShift(branchId);
+        if (activeShift) {
+          setCurrentShift(activeShift);
+        }
+      } catch (err) {
+        console.error('Failed to restore active shift:', err);
+      }
+    };
+
+    restoreActiveShift();
+  }, [userProfile?.branch_id, setCurrentShift]);
+
   const handleOpenShift = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!startingCash) return;
@@ -75,6 +93,15 @@ export default function Layout() {
       const branchId = userProfile?.branch_id;
       if (!branchId) {
         toast.error('ไม่พบข้อมูลสาขา');
+        return;
+      }
+      const existingShift = await getActiveShift(branchId);
+      if (existingShift) {
+        setCurrentShift(existingShift);
+        setShowOpenModal(false);
+        setStartingCash('');
+        toast.success('ร้านเปิดอยู่แล้ว');
+        navigate('/pos');
         return;
       }
       const result = await openShiftDB({
