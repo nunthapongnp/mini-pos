@@ -56,8 +56,6 @@ export default function POS() {
 
   const totalItems = items.reduce((acc, item) => acc + item.qty, 0);
   const subtotal = getSubtotal();
-  const selectedCategoryLabel = categoryOptions.find((category) => category.id === selectedCategory)?.label || 'All Menu';
-
   const handleCheckout = () => {
     if (items.length > 0) {
       navigate('/checkout');
@@ -93,48 +91,43 @@ export default function POS() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-scroll bg-[#f3f4ef] xl:flex-row">
-      <aside className="flex w-full shrink-0 flex-col gap-4 border-b border-[var(--pos-border)] bg-white p-5 xl:w-64 xl:border-b-0 xl:border-r">
-        <div>
-          <p className="text-sm font-semibold text-[var(--pos-muted)]">Choose Menu</p>
-          <h1 className="mt-1 text-3xl font-black text-[var(--pos-text)]">เมนูอาหาร</h1>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-1">
-          {categoryOptions.map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              onClick={() => setSelectedCategory(category.id)}
-              className={`rounded-lg border p-4 text-left transition ${
-                selectedCategory === category.id
-                  ? 'border-[var(--pos-yellow)] bg-[var(--pos-yellow)] text-[#141712]'
-                  : 'border-[var(--pos-border)] bg-[#f7f8f3] text-[var(--pos-text)] hover:border-[var(--pos-teal)]'
-              }`}
-            >
-              <span className="block text-lg font-black">{category.label}</span>
-              <span className="mt-1 block text-sm font-medium opacity-70">{category.count} items</span>
-            </button>
-          ))}
-        </div>
-      </aside>
-
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-col gap-4 border-b border-[var(--pos-border)] bg-[#f3f4ef]/90 p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="text-2xl font-black text-[var(--pos-text)]">{selectedCategoryLabel}</h2>
-            <p className="text-sm font-medium text-[var(--pos-muted)]">{filteredMenus.length} available dishes</p>
+        <header className="flex flex-col gap-3 border-b border-[var(--pos-border)] bg-[#f3f4ef]/90 p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-[var(--pos-muted)]">Choose Menu</p>
+              <h2 className="text-2xl font-black text-[var(--pos-text)]">เมนูอาหาร</h2>
+              <p className="text-sm font-medium text-[var(--pos-muted)]">{filteredMenus.length} available dishes</p>
+            </div>
+            <div className="relative w-full sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--pos-muted)]" />
+              <Input
+                type="search"
+                placeholder="Search a dishes"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                fullWidth
+                className="pos-input pl-11"
+              />
+            </div>
           </div>
 
-          <div className="relative w-full lg:max-w-sm">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--pos-muted)]" />
-            <Input
-              type="search"
-              placeholder="Search a dishes"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              fullWidth
-              className="pos-input pl-11"
-            />
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {categoryOptions.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                onClick={() => setSelectedCategory(category.id)}
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-bold transition ${
+                  selectedCategory === category.id
+                    ? 'border-[var(--pos-yellow)] bg-[var(--pos-yellow)] text-[#141712]'
+                    : 'border-[var(--pos-border)] bg-[#f7f8f3] text-[var(--pos-text)] hover:border-[var(--pos-teal)]'
+                }`}
+              >
+                {category.label}
+                <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-xs leading-none">{category.count}</span>
+              </button>
+            ))}
           </div>
         </header>
 
@@ -178,9 +171,6 @@ export default function POS() {
                     </p>
                     <div className="mt-auto flex items-center justify-between pt-4">
                       <span className="text-xl font-black text-[var(--pos-teal)]">฿{menu.price.toLocaleString()}</span>
-                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-[var(--pos-yellow)] text-[#141712] transition group-active:scale-95">
-                        <Plus size={18} />
-                      </span>
                     </div>
                   </div>
                 </button>

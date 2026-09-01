@@ -13,7 +13,7 @@ import type { MenuItem, Branch } from '../types';
 import {
   Button, Card, CardContent, Chip, Input, Checkbox,
   Modal, ModalBackdrop, ModalContainer, ModalDialog, ModalHeader, ModalHeading,
-  ModalCloseTrigger, ModalBody, ModalFooter, Tabs, TabList, Tab, TabPanel
+  ModalCloseTrigger, ModalBody, ModalFooter
 } from '@heroui/react';
 
 const menuSchema = z.object({
@@ -30,7 +30,6 @@ const branchSchema = z.object({
 });
 
 export default function Setting() {
-  const [activeTab, setActiveTab] = useState('menu');
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
 
@@ -162,153 +161,142 @@ export default function Setting() {
         <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">จัดการเมนู สาขา และข้อมูลรับชำระเงิน</p>
       </header>
 
-      <Tabs
-        aria-label="จัดการเมนูและสาขา"
-        selectedKey={activeTab}
-        onSelectionChange={(key) => setActiveTab(key as string)}
-      >
-        <TabList>
-          <Tab id="menu" className="flex items-center gap-2">
-            <Utensils size={18} /> จัดการเมนู
-          </Tab>
-          <Tab id="branch" className="flex items-center gap-2">
-            <Store size={18} /> จัดการสาขา
-          </Tab>
-        </TabList>
-
-        <TabPanel id="menu">
-          <div className="space-y-4 pt-4">
-            <div className="flex justify-between items-center">
-              <h2 className="text-lg font-black text-[var(--pos-text)]">รายการเมนูทั้งหมด</h2>
-              <Button
-                onPress={() => openMenuModal()}
-                variant="primary"
-                size="md"
-                className="pos-btn-primary min-h-10"
-              >
-                <Plus size={16} /> เพิ่มเมนู
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {menus.map(menu => (
-                <Card
-                  key={menu.menu_id}
-                  variant="default"
-                  className={`pos-card-flat overflow-hidden transition ${menu.is_active === false ? 'opacity-60' : ''}`}
-                >
-                  <div className="relative flex h-36 items-center justify-center bg-[#e7ebe3]">
-                    {menu.image_url ? (
-                      <img src={menu.image_url} alt={menu.name} className="w-full h-full object-cover" />
-                    ) : (
-                      <ImageIcon size={40} className="text-[#aeb5aa]" />
-                    )}
-                    {menu.is_active === false && (
-                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                        <Chip color="danger" size="sm">ปิดใช้งาน</Chip>
-                      </div>
-                    )}
-                  </div>
-                  <CardContent className="p-4">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="line-clamp-1 font-black text-[var(--pos-text)]">{menu.name}</h3>
-                      <span className="font-black text-[var(--pos-teal)]">฿{menu.price.toLocaleString()}</span>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-[var(--pos-border)] pt-4">
-                      <Button
-                        onPress={() => handleToggleMenu(menu)}
-                        variant="ghost"
-                        size="sm"
-                        className={menu.is_active !== false ? 'font-bold text-[var(--pos-teal)]' : 'font-bold text-[var(--pos-muted)]'}
-                      >
-                        {menu.is_active !== false ? 'กำลังใช้งาน' : 'ปิดใช้งาน'}
-                      </Button>
-                      <div className="flex gap-1">
-                        <Button
-                          onPress={() => openMenuModal(menu)}
-                          variant="ghost"
-                          isIconOnly
-                          size="sm"
-                          aria-label="แก้ไข"
-                        >
-                          <Edit size={16} />
-                        </Button>
-                        <Button
-                          onPress={() => handleDeleteMenu(menu.menu_id)}
-                          variant="ghost"
-                          isIconOnly
-                          size="sm"
-                          aria-label="ลบ"
-                          className="text-[var(--pos-muted)] hover:text-red-600"
-                        >
-                          <Trash2 size={16} />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+      <div className="space-y-8">
+        <section>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="flex items-center gap-2 text-lg font-black text-[var(--pos-text)]">
+              <Utensils size={20} /> จัดการเมนู
+            </h2>
+            <Button
+              onPress={() => openMenuModal()}
+              variant="primary"
+              size="md"
+              className="pos-btn-primary min-h-10"
+            >
+              <Plus size={16} /> เพิ่มเมนู
+            </Button>
           </div>
-        </TabPanel>
 
-        <TabPanel id="branch">
-          <div className="space-y-4 pt-4">
-            <div className="flex justify-between items-center">
-              <h2 className="text-lg font-black text-[var(--pos-text)]">สาขาทั้งหมด</h2>
-              <Button
-                onPress={() => openBranchModal()}
-                variant="primary"
-                size="md"
-                className="pos-btn-primary min-h-10"
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {menus.map(menu => (
+              <Card
+                key={menu.menu_id}
+                variant="default"
+                className={`pos-card-flat overflow-hidden transition ${menu.is_active === false ? 'opacity-60' : ''}`}
               >
-                <Plus size={16} /> เพิ่มสาขา
-              </Button>
-            </div>
-
-            <div className="pos-card-flat overflow-hidden">
-              <table className="table-like text-left">
-                <thead>
-                  <tr>
-                    <th className="px-4">รหัส</th>
-                    <th className="px-4">ชื่อสาขา</th>
-                    <th className="px-4">พร้อมเพย์รับเงิน</th>
-                    <th className="px-4 text-right">จัดการ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {branches.map(branch => (
-                    <tr key={branch.branch_id} className="hover:bg-gray-50">
-                      <td className="px-4 font-mono text-[var(--pos-muted)]">
-                        <Chip color="accent" variant="soft" size="sm">{branch.branch_prefix}</Chip>
-                      </td>
-                      <td className="px-4 font-bold text-[var(--pos-text)]">{branch.name}</td>
-                      <td className="px-4 text-[var(--pos-muted)]">{branch.promptpay_no || '-'}</td>
-                      <td className="px-4 text-right">
-                        <Button
-                          onPress={() => openBranchModal(branch)}
-                          variant="ghost"
-                          isIconOnly
-                          size="sm"
-                          aria-label="แก้ไข"
-                          className="inline-flex text-[var(--pos-muted)] hover:text-[var(--pos-teal)]"
-                        >
-                          <Edit size={16} />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                  {branches.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-[var(--pos-muted)]">ยังไม่มีข้อมูลสาขา</td>
-                    </tr>
+                <div className="relative flex h-36 items-center justify-center bg-[#e7ebe3]">
+                  {menu.image_url ? (
+                    <img src={menu.image_url} alt={menu.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <ImageIcon size={40} className="text-[#aeb5aa]" />
                   )}
-                </tbody>
-              </table>
-            </div>
+                  {menu.is_active === false && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                      <Chip color="danger" size="sm">ปิดใช้งาน</Chip>
+                    </div>
+                  )}
+                </div>
+                <CardContent className="p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="line-clamp-1 font-black text-[var(--pos-text)]">{menu.name}</h3>
+                    <span className="font-black text-[var(--pos-teal)]">฿{menu.price.toLocaleString()}</span>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-[var(--pos-border)] pt-4">
+                    <Button
+                      onPress={() => handleToggleMenu(menu)}
+                      variant="ghost"
+                      size="sm"
+                      className={menu.is_active !== false ? 'font-bold text-[var(--pos-teal)]' : 'font-bold text-[var(--pos-muted)]'}
+                    >
+                      {menu.is_active !== false ? 'กำลังใช้งาน' : 'ปิดใช้งาน'}
+                    </Button>
+                    <div className="flex gap-1">
+                      <Button
+                        onPress={() => openMenuModal(menu)}
+                        variant="ghost"
+                        isIconOnly
+                        size="sm"
+                        aria-label="แก้ไข"
+                      >
+                        <Edit size={16} />
+                      </Button>
+                      <Button
+                        onPress={() => handleDeleteMenu(menu.menu_id)}
+                        variant="ghost"
+                        isIconOnly
+                        size="sm"
+                        aria-label="ลบ"
+                        className="text-[var(--pos-muted)] hover:text-red-600"
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-        </TabPanel>
-      </Tabs>
+        </section>
+
+        <hr className="border-[var(--pos-border)]" />
+
+        <section>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="flex items-center gap-2 text-lg font-black text-[var(--pos-text)]">
+              <Store size={20} /> จัดการสาขา
+            </h2>
+            <Button
+              onPress={() => openBranchModal()}
+              variant="primary"
+              size="md"
+              className="pos-btn-primary min-h-10"
+            >
+              <Plus size={16} /> เพิ่มสาขา
+            </Button>
+          </div>
+
+          <div className="pos-card-flat overflow-hidden">
+            <table className="table-like text-left">
+              <thead>
+                <tr>
+                  <th className="px-4">รหัส</th>
+                  <th className="px-4">ชื่อสาขา</th>
+                  <th className="px-4">พร้อมเพย์รับเงิน</th>
+                  <th className="px-4 text-right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {branches.map(branch => (
+                  <tr key={branch.branch_id} className="hover:bg-gray-50">
+                    <td className="px-4 font-mono text-[var(--pos-muted)]">
+                      <Chip color="accent" variant="soft" size="sm">{branch.branch_prefix}</Chip>
+                    </td>
+                    <td className="px-4 font-bold text-[var(--pos-text)]">{branch.name}</td>
+                    <td className="px-4 text-[var(--pos-muted)]">{branch.promptpay_no || '-'}</td>
+                    <td className="px-4 text-right">
+                      <Button
+                        onPress={() => openBranchModal(branch)}
+                        variant="ghost"
+                        isIconOnly
+                        size="sm"
+                        aria-label="แก้ไข"
+                        className="inline-flex text-[var(--pos-muted)] hover:text-[var(--pos-teal)]"
+                      >
+                        <Edit size={16} />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+                {branches.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-[var(--pos-muted)]">ยังไม่มีข้อมูลสาขา</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
 
       <Modal isOpen={isMenuModalOpen} onOpenChange={setIsMenuModalOpen}>
         <ModalBackdrop />
