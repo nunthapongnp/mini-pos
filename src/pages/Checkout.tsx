@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useCartStore, useShiftStore, useAuthStore, useOnlineStore } from '../stores';
 import { createTransaction, getTransactionsByShift, getBranches } from '../lib/firestore';
-import { ArrowLeft, Banknote, CheckCircle2, Delete, QrCode, X } from 'lucide-react';
+import { ArrowLeft, Banknote, CheckCircle2, Delete, QrCode } from 'lucide-react';
 import { Button } from '@heroui/react';
 import type { Transaction } from '../types';
 
@@ -170,147 +170,116 @@ export default function Checkout() {
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-[#e9ece4] p-4 lg:p-8">
-      <div className="pos-card relative grid w-full max-w-5xl grid-cols-1 overflow-hidden lg:grid-cols-[1fr_0.95fr]">
-        <Button
-          variant="ghost"
-          isIconOnly
-          onPress={() => navigate('/pos')}
-          className="absolute right-5 top-5 z-10 min-h-9 min-w-9 rounded-full bg-[#f4f5f0] text-[var(--pos-muted)]"
-          aria-label="ปิดหน้าชำระเงิน"
-        >
-          <X size={18} />
-        </Button>
-
-        <section className="bg-white p-6 md:p-8">
-          <Button
-            variant="ghost"
-            onPress={() => navigate('/pos')}
-            className="mb-6 rounded-lg px-0 text-[var(--pos-muted)]"
-          >
-            <ArrowLeft size={18} /> กลับ
-          </Button>
-
-          <h1 className="mb-7 text-3xl font-black text-[var(--pos-text)]">Payment</h1>
-
-          <div className="mb-6 flex items-center gap-3">
-            <span className="queue-badge">{branchPrefix}</span>
-            <div>
-              <p className="font-black text-[var(--pos-text)]">Customer Info</p>
-              <p className="text-sm font-medium text-[var(--pos-muted)]">Order draft / {totalQty} items</p>
-            </div>
+    <div className="flex h-full w-full bg-[#e9ece4]">
+      <div className="grid h-full w-full grid-cols-1 lg:grid-cols-[1fr_0.85fr]">
+        <section className="flex h-full flex-col overflow-y-auto bg-white p-4 md:p-5">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              isIconOnly
+              onPress={() => navigate('/pos')}
+              className="min-h-8 min-w-8 rounded-lg text-[var(--pos-muted)]"
+              aria-label="กลับ"
+            >
+              <ArrowLeft size={18} />
+            </Button>
+            <h1 className="text-2xl font-black text-[var(--pos-text)]">Payment</h1>
+            <span className="queue-badge ml-auto">{branchPrefix}</span>
           </div>
 
-          <div className="relative rounded-lg bg-[#f7f8f3] p-5">
-            <h2 className="mb-4 text-lg font-black text-[var(--pos-text)]">Transaction Details</h2>
-            <div className="space-y-4">
+          <div className="mt-4 rounded-lg bg-[#f7f8f3] p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-bold text-[var(--pos-muted)]">Order / {totalQty} items</span>
+              <span className="text-xs font-bold text-[var(--pos-muted)]"> subtotal ฿{subtotal.toLocaleString()}</span>
+            </div>
+            <div className="max-h-40 space-y-2 overflow-y-auto">
               {items.map((item) => (
-                <div key={item.menu_id} className="grid grid-cols-[1fr_auto] gap-4 text-[var(--pos-text)]">
-                  <div>
-                    <p className="font-semibold leading-snug">{item.name}</p>
-                    <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">฿{item.price.toLocaleString()}</p>
-                  </div>
-                  <div className="text-right font-black">
-                    <p>{item.qty}x</p>
-                    <p className="mt-1">฿{(item.price * item.qty).toLocaleString()}</p>
-                  </div>
+                <div key={item.menu_id} className="flex items-center justify-between text-sm text-[var(--pos-text)]">
+                  <span className="truncate font-semibold">{item.name}</span>
+                  <span className="ml-2 shrink-0 font-bold">{item.qty}x ฿{(item.price * item.qty).toLocaleString()}</span>
                 </div>
               ))}
             </div>
-
-            <div className="mt-6 space-y-3 border-t border-[var(--pos-border)] pt-5">
-              <div className="flex items-center justify-between text-[var(--pos-muted)]">
-                <span>Items ({totalQty})</span>
-                <span>฿{subtotal.toLocaleString()}</span>
-              </div>
-              <div className="flex items-center justify-between text-red-500">
-                <span>Discount</span>
-                <span>- ฿{discount.toLocaleString()}</span>
-              </div>
-              <div className="flex items-center justify-between pt-2 text-xl font-black text-[var(--pos-text)]">
-                <span>Total</span>
-                <span>฿{netTotal.toLocaleString()}</span>
-              </div>
+            <div className="mt-2 flex items-center justify-between border-t border-[var(--pos-border)] pt-2">
+              <span className="text-sm font-bold text-red-500">Discount -฿{discount.toLocaleString()}</span>
+              <span className="text-lg font-black text-[var(--pos-text)]">Total ฿{netTotal.toLocaleString()}</span>
             </div>
           </div>
         </section>
 
-        <section className="bg-white p-6 md:p-8 lg:border-l lg:border-[var(--pos-border)]">
-          <div className="mb-6">
-            <p className="mb-3 font-black text-[var(--pos-text)]">Select a payment method</p>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('cash')}
-                className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-4 font-bold ${
-                  paymentMethod === 'cash'
-                    ? 'border-[var(--pos-teal)] bg-[var(--pos-teal-soft)] text-[var(--pos-teal-dark)]'
-                    : 'border-[var(--pos-border)] bg-white text-[var(--pos-muted)]'
-                }`}
-              >
-                <Banknote size={18} /> Cash
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('transfer')}
-                className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-4 font-bold ${
-                  paymentMethod === 'transfer'
-                    ? 'border-[var(--pos-teal)] bg-[var(--pos-teal-soft)] text-[var(--pos-teal-dark)]'
-                    : 'border-[var(--pos-border)] bg-white text-[var(--pos-muted)]'
-                }`}
-              >
-                <QrCode size={18} /> Transfer
-              </button>
-            </div>
+        <section className="flex h-full flex-col bg-white p-4 md:p-5 lg:border-l lg:border-[var(--pos-border)]">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setPaymentMethod('cash')}
+              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-bold ${
+                paymentMethod === 'cash'
+                  ? 'border-[var(--pos-teal)] bg-[var(--pos-teal-soft)] text-[var(--pos-teal-dark)]'
+                  : 'border-[var(--pos-border)] bg-white text-[var(--pos-muted)]'
+              }`}
+            >
+              <Banknote size={16} /> Cash
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaymentMethod('transfer')}
+              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-bold ${
+                paymentMethod === 'transfer'
+                  ? 'border-[var(--pos-teal)] bg-[var(--pos-teal-soft)] text-[var(--pos-teal-dark)]'
+                  : 'border-[var(--pos-border)] bg-white text-[var(--pos-muted)]'
+              }`}
+            >
+              <QrCode size={16} /> Transfer
+            </button>
           </div>
 
-          <div className="mb-5 text-center">
-            <div className="text-sm font-semibold text-[var(--pos-muted)]">Amount received</div>
-            <div className="mt-2 text-5xl font-black tracking-normal text-[var(--pos-text)]">
+          <div className="my-3 text-center">
+            <div className="text-xs font-semibold text-[var(--pos-muted)]">Amount received</div>
+            <div className="mt-1 text-4xl font-black tracking-normal text-[var(--pos-text)]">
               ฿{inputValue || '0'}
             </div>
             {paymentMethod === 'cash' && (
-              <p className="mt-2 text-sm font-semibold text-[var(--pos-muted)]">Change: ฿{change.toLocaleString()}</p>
+              <p className="mt-1 text-xs font-semibold text-[var(--pos-muted)]">Change: ฿{change.toLocaleString()}</p>
             )}
           </div>
 
-          <div className="mb-5 grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-2">
             {[20, 50, 100, 500].map((amt) => (
               <Button
                 key={amt}
                 variant="secondary"
                 onPress={() => handleQuickAmount(amt)}
-                className="pos-btn-soft min-h-11"
+                className="pos-btn-soft min-h-9 text-xs"
               >
                 ฿{amt}
               </Button>
             ))}
           </div>
 
-          <div className="mb-5 grid grid-cols-2 gap-3">
+          <div className="mt-2 grid grid-cols-2 gap-2">
             <Button
               variant="secondary"
               onPress={handleApplyDiscount}
-              className="min-h-11 rounded-lg bg-[#fff4dc] font-bold text-[#8a5f00]"
+              className="min-h-9 rounded-lg bg-[#fff4dc] text-xs font-bold text-[#8a5f00]"
             >
               ใช้เป็นส่วนลด
             </Button>
             <Button
               variant="secondary"
               onPress={handleFullAmount}
-              className="min-h-11 rounded-lg bg-[var(--pos-teal-soft)] font-bold text-[var(--pos-teal-dark)]"
+              className="min-h-9 rounded-lg bg-[var(--pos-teal-soft)] text-xs font-bold text-[var(--pos-teal-dark)]"
             >
               เต็มจำนวน
             </Button>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="mt-2 grid grid-cols-3 gap-2">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
               <Button
                 key={num}
                 variant="ghost"
                 onPress={() => handleNumpadClick(num)}
-                className="min-h-16 rounded-lg text-3xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+                className="min-h-12 rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
               >
                 {num}
               </Button>
@@ -318,32 +287,32 @@ export default function Checkout() {
             <Button
               variant="ghost"
               onPress={() => handleNumpadClick('.')}
-              className="min-h-16 rounded-lg text-3xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+              className="min-h-12 rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
             >
               .
             </Button>
             <Button
               variant="ghost"
               onPress={() => handleNumpadClick('0')}
-              className="min-h-16 rounded-lg text-3xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+              className="min-h-12 rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
             >
               0
             </Button>
             <Button
               variant="ghost"
               onPress={() => handleNumpadClick('back')}
-              className="min-h-16 rounded-lg text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+              className="min-h-12 rounded-lg text-[var(--pos-text)] hover:bg-[#f7f8f3]"
               aria-label="ลบตัวเลขล่าสุด"
             >
-              <Delete size={25} />
+              <Delete size={22} />
             </Button>
           </div>
 
-          <div className="mt-6 grid grid-cols-[1fr_2fr] gap-3">
+          <div className="mt-auto grid grid-cols-[1fr_2fr] gap-2 pt-3">
             <Button
               variant="secondary"
               onPress={() => handleNumpadClick('C')}
-              className="min-h-14 rounded-lg bg-[#f7eeee] font-bold text-red-600"
+              className="min-h-11 rounded-lg bg-[#f7eeee] font-bold text-red-600"
             >
               Clear
             </Button>
@@ -351,7 +320,7 @@ export default function Checkout() {
               variant="primary"
               onPress={() => handlePayment(paymentMethod)}
               isDisabled={isProcessing}
-              className="pos-btn-primary min-h-14 text-base"
+              className="pos-btn-primary min-h-11 text-sm"
             >
               {isProcessing ? 'Processing...' : 'Pay Now'}
             </Button>
