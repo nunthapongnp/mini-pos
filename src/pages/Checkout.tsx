@@ -25,7 +25,6 @@ export default function Checkout() {
 
   const [inputValue, setInputValue] = useState('');
   const [discount, setDiscount] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [successData, setSuccessData] = useState<SuccessData>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [branchPrefix, setBranchPrefix] = useState('A');
@@ -171,7 +170,7 @@ export default function Checkout() {
 
   return (
     <div className="flex h-full w-full bg-[#e9ece4]">
-      <div className="grid h-full w-full grid-cols-1 lg:grid-cols-[1fr_0.85fr]">
+      <div className="grid h-full w-full grid-cols-1 lg:grid-cols-[3fr_7fr]">
         <section className="flex h-full flex-col overflow-y-auto bg-white p-4 md:p-5">
           <div className="flex items-center gap-3">
             <Button
@@ -208,39 +207,11 @@ export default function Checkout() {
         </section>
 
         <section className="flex h-full flex-col bg-white p-4 md:p-5 lg:border-l lg:border-[var(--pos-border)]">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setPaymentMethod('cash')}
-              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-bold ${
-                paymentMethod === 'cash'
-                  ? 'border-[var(--pos-teal)] bg-[var(--pos-teal-soft)] text-[var(--pos-teal-dark)]'
-                  : 'border-[var(--pos-border)] bg-white text-[var(--pos-muted)]'
-              }`}
-            >
-              <Banknote size={16} /> Cash
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaymentMethod('transfer')}
-              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-bold ${
-                paymentMethod === 'transfer'
-                  ? 'border-[var(--pos-teal)] bg-[var(--pos-teal-soft)] text-[var(--pos-teal-dark)]'
-                  : 'border-[var(--pos-border)] bg-white text-[var(--pos-muted)]'
-              }`}
-            >
-              <QrCode size={16} /> Transfer
-            </button>
-          </div>
-
-          <div className="my-3 text-center">
+          <div className="mb-3 text-center">
             <div className="text-xs font-semibold text-[var(--pos-muted)]">Amount received</div>
             <div className="mt-1 text-4xl font-black tracking-normal text-[var(--pos-text)]">
               ฿{inputValue || '0'}
             </div>
-            {paymentMethod === 'cash' && (
-              <p className="mt-1 text-xs font-semibold text-[var(--pos-muted)]">Change: ฿{change.toLocaleString()}</p>
-            )}
           </div>
 
           <div className="grid grid-cols-4 gap-2">
@@ -273,13 +244,13 @@ export default function Checkout() {
             </Button>
           </div>
 
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="mt-3 grid flex-1 grid-cols-3 grid-rows-4 gap-2">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
               <Button
                 key={num}
                 variant="ghost"
                 onPress={() => handleNumpadClick(num)}
-                className="min-h-12 rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+                className="w-full rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
               >
                 {num}
               </Button>
@@ -287,42 +258,50 @@ export default function Checkout() {
             <Button
               variant="ghost"
               onPress={() => handleNumpadClick('.')}
-              className="min-h-12 rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+              className="w-full rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
             >
               .
             </Button>
             <Button
               variant="ghost"
               onPress={() => handleNumpadClick('0')}
-              className="min-h-12 rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+              className="w-full rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
             >
               0
             </Button>
             <Button
               variant="ghost"
               onPress={() => handleNumpadClick('back')}
-              className="min-h-12 rounded-lg text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+              className="w-full rounded-lg text-[var(--pos-text)] hover:bg-[#f7f8f3]"
               aria-label="ลบตัวเลขล่าสุด"
             >
               <Delete size={22} />
             </Button>
           </div>
 
-          <div className="mt-auto grid grid-cols-[1fr_2fr] gap-2 pt-3">
+          <div className="mt-3 grid grid-cols-3 gap-2">
             <Button
               variant="secondary"
               onPress={() => handleNumpadClick('C')}
-              className="min-h-11 rounded-lg bg-[#f7eeee] font-bold text-red-600"
+              className="min-h-11 w-full rounded-lg bg-[#f7eeee] font-bold text-red-600"
             >
               Clear
             </Button>
             <Button
               variant="primary"
-              onPress={() => handlePayment(paymentMethod)}
+              onPress={() => handlePayment('cash')}
               isDisabled={isProcessing}
-              className="pos-btn-primary min-h-11 text-sm"
+              className="pos-btn-primary min-h-11 w-full text-sm"
             >
-              {isProcessing ? 'Processing...' : 'Pay Now'}
+              <Banknote size={16} /> Cash
+            </Button>
+            <Button
+              variant="primary"
+              onPress={() => handlePayment('transfer')}
+              isDisabled={isProcessing}
+              className="pos-btn-primary min-h-11 w-full text-sm"
+            >
+              <QrCode size={16} /> Transfer
             </Button>
           </div>
         </section>
