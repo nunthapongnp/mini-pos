@@ -166,7 +166,7 @@ export default function Orders() {
                       {isPending ? <Clock size={13} /> : <Check size={13} />} {statusText}
                     </span>
                     <p className="mt-2 text-xs font-medium text-[var(--pos-muted)]">
-                      {isPending ? 'Cooking now' : 'Waiting for payment'}
+                      {isPending ? 'Cooking now' : 'Served'}
                     </p>
                   </div>
                 </div>
