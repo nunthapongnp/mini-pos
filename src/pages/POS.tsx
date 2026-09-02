@@ -137,7 +137,7 @@ export default function POS() {
               <Spinner color="accent" size="lg" />
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-5 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
               {filteredMenus.map((menu, index) => (
                 <button
                   key={menu.menu_id}
