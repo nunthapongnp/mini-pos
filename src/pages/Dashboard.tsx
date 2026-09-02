@@ -25,7 +25,7 @@ import type {
 } from '../types';
 import { 
   getTransactionsByBranch, getExpensesByBranch, getBranches, 
-  getShiftsByBranch, closeShift 
+  getShiftsByBranch, closeShift, subscribeTransactionsByBranch 
 } from '../lib/firestore';
 import { toast } from 'sonner';
 import { useAuthStore } from '../stores';
@@ -51,6 +51,7 @@ export default function Dashboard() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [activeShifts, setActiveShifts] = useState<Shift[]>([]);
   const [loading, setLoading] = useState(false);
+  const [newOrdersCount, setNewOrdersCount] = useState(0);
 
   useEffect(() => {
     const fetchBranches = async () => {
@@ -129,6 +130,25 @@ export default function Dashboard() {
     }
   }, [selectedBranch, branches, dateRange]);
 
+  // Real-time subscription for new orders count
+  useEffect(() => {
+    if (branches.length === 0) return;
+
+    const branchIds = selectedBranch === 'all' 
+      ? branches.map(b => b.branch_id) 
+      : [selectedBranch];
+
+    const unsubscribes = branchIds
+      .filter(Boolean)
+      .map(branchId =>
+        subscribeTransactionsByBranch(branchId, dateRange.start, dateRange.end, (txs) => {
+          setNewOrdersCount(txs.filter(tx => tx.status === 'completed').length);
+        })
+      );
+
+    return () => unsubscribes.forEach(unsub => unsub());
+  }, [selectedBranch, branches, dateRange]);
+
   const handleForceCloseShift = async (shiftId: string) => {
     try {
       await closeShift(shiftId);
@@ -185,7 +205,6 @@ export default function Dashboard() {
     return null;
   };
 
-  const pendingOrderCount = transactions.filter(tx => tx.status === 'completed').length;
   const recentTransactions = [...transactions]
     .sort((a, b) => (getTransactionDate(b.timestamp)?.getTime() || 0) - (getTransactionDate(a.timestamp)?.getTime() || 0))
     .slice(0, 6);
@@ -207,8 +226,8 @@ export default function Dashboard() {
   const summaryCards: { label: string; value: string; note: string; icon: ReactNode; accent: string; highlighted?: boolean }[] = [
     {
       label: 'New Orders',
-      value: pendingOrderCount.toLocaleString(),
-      note: 'Updated every new order',
+      value: newOrdersCount.toLocaleString(),
+      note: 'Updated in real-time',
       icon: <Bell size={24} />,
       accent: 'bg-white/15 text-white',
       highlighted: true,
