@@ -326,10 +326,10 @@ export default function Dashboard() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className={`text-lg font-bold ${card.highlighted ? 'text-white' : 'text-[var(--pos-text)]'}`}>{card.label}</p>
-                <p className={`mt-5 text-5xl font-light tracking-normal ${card.highlighted ? 'text-white' : 'text-[var(--pos-text)]'}`}>
+                <p className={`mt-3 text-4xl font-light tracking-normal lg:mt-5 lg:text-5xl ${card.highlighted ? 'text-white' : 'text-[var(--pos-text)]'}`}>
                   {card.value}
                 </p>
-                <p className={`mt-4 text-sm font-medium ${card.highlighted ? 'text-white/80' : 'text-[var(--pos-muted)]'}`}>{card.note}</p>
+                <p className={`mt-2 text-sm font-medium lg:mt-4 ${card.highlighted ? 'text-white/80' : 'text-[var(--pos-muted)]'}`}>{card.note}</p>
               </div>
               <div className={`grid h-12 w-12 place-items-center rounded-lg ${card.accent}`}>
                 {card.icon}

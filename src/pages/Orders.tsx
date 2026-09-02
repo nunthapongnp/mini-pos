@@ -84,10 +84,19 @@ export default function Orders() {
   });
 
   const handleUpdateStatus = async (txId: string, newStatus: Transaction['status']) => {
+    const prevStatus = transactions.find((t) => t.tx_id === txId)?.status;
+    setTransactions((prev) =>
+      prev.map((t) => (t.tx_id === txId ? { ...t, status: newStatus } : t))
+    );
     try {
       await updateTransaction(txId, { status: newStatus });
       toast.success(newStatus === 'served' ? 'เสิร์ฟอาหารแล้ว' : 'ย้อนกลับสถานะสำเร็จ');
     } catch (error) {
+      if (prevStatus) {
+        setTransactions((prev) =>
+          prev.map((t) => (t.tx_id === txId ? { ...t, status: prevStatus } : t))
+        );
+      }
       toast.error('เกิดข้อผิดพลาดในการอัปเดตสถานะ');
     }
   };
@@ -152,7 +161,7 @@ export default function Orders() {
             const queueTone = index % 4 === 2 ? 'is-yellow' : '';
 
             return (
-              <article key={order.tx_id} className="pos-card-flat flex min-h-[340px] flex-col p-5">
+              <article key={order.tx_id} className="pos-card-flat flex min-h-[300px] flex-col p-4 md:p-5">
                 <div className="mb-4 flex items-start justify-between gap-4">
                   <div className="flex min-w-0 gap-3">
                     <div className={`queue-badge ${queueTone}`}>{order.queue_number || '-'}</div>

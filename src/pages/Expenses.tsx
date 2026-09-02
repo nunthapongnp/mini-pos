@@ -146,9 +146,9 @@ export default function Expenses() {
         <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">บันทึกและติดตามรายจ่ายของแต่ละสาขา</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 items-start">
         {/* Form Section */}
-        <Card className="pos-card-flat md:col-span-1 p-5">
+        <Card className="pos-card-flat md:col-span-1 p-4 lg:p-5">
           <CardHeader className="p-0 pb-4">
             <CardTitle className="border-b border-[var(--pos-border)] pb-3 text-lg font-black text-[var(--pos-text)]">เพิ่มรายการใหม่</CardTitle>
           </CardHeader>

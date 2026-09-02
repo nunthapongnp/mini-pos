@@ -195,7 +195,7 @@ export default function Checkout() {
   return (
     <div className="flex h-full w-full bg-[#e9ece4]">
       <div className="grid h-full w-full grid-cols-1 lg:grid-cols-[3fr_7fr]">
-        <section className="flex h-full flex-col overflow-y-auto bg-white p-4 md:p-5">
+        <section className="flex h-full flex-col overflow-y-auto bg-white p-3 lg:p-4 md:p-5">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
@@ -238,7 +238,7 @@ export default function Checkout() {
           </div>
         </section>
 
-        <section className="flex h-full flex-col bg-white p-4 md:p-5 lg:border-l lg:border-[var(--pos-border)]">
+        <section className="flex h-full flex-col bg-white p-3 lg:p-4 md:p-5 lg:border-l lg:border-[var(--pos-border)]">
           <div className="mb-3 text-center">
             <div className="text-xs font-semibold text-[var(--pos-muted)]">Amount received</div>
             <div className="mt-1 text-4xl font-black tracking-normal text-[var(--pos-text)]">
