@@ -1,6 +1,7 @@
 import { CalendarDate, parseDate } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DatePicker, Calendar } from '@heroui/react';
+import { Group } from 'react-aria-components/DatePicker';
 
 interface HeroDatePickerProps {
   value: string | null | undefined;
@@ -19,12 +20,14 @@ export default function HeroDatePicker({ value, onChange, className, placeholder
       onChange={(d) => onChange(d ? d.toString() : null)}
       aria-label={placeholder ?? 'เลือกวันที่'}
     >
-      <DatePicker.Trigger className="pos-input flex w-full items-center justify-between gap-2 px-3">
-        <span className={parsed ? 'text-[var(--pos-text)]' : 'text-[var(--pos-muted)]'}>
-          {parsed ? parsed.toString() : (placeholder ?? 'เลือกวันที่')}
-        </span>
-        <CalendarDays size={16} className="text-[var(--pos-muted)]" />
-      </DatePicker.Trigger>
+      <Group className="pos-input flex w-full items-center">
+        <DatePicker.Trigger className="flex w-full items-center justify-between gap-2 px-3">
+          <span className={parsed ? 'text-[var(--pos-text)]' : 'text-[var(--pos-muted)]'}>
+            {parsed ? parsed.toString() : (placeholder ?? 'เลือกวันที่')}
+          </span>
+          <CalendarDays size={16} className="text-[var(--pos-muted)]" />
+        </DatePicker.Trigger>
+      </Group>
       <DatePicker.Popover>
         <Calendar.Root>
           <Calendar.Header>
