@@ -2,9 +2,8 @@ import { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { NumericFormat } from 'react-number-format';
 import { toast } from 'sonner';
-import { Trash2, Calendar, MapPin, Tag, FileText } from 'lucide-react';
+import { Trash2, MapPin, Tag, FileText } from 'lucide-react';
 import { format, startOfDay, endOfDay, parseISO } from 'date-fns';
 import {
   Button,
@@ -12,14 +11,15 @@ import {
   CardHeader,
   CardTitle,
   CardContent,
-  Input,
   TextArea,
   Select,
   ListBox,
   ListBoxItem,
+  NumberField,
   Chip,
   Spinner
 } from '@heroui/react';
+import HeroDatePicker from '../components/HeroDatePicker';
 import type { Branch, Expense } from '../types';
 import { getBranches, getExpensesByBranch, addExpense, deleteExpense } from '../lib/firestore';
 
@@ -156,17 +156,13 @@ export default function Expenses() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">วันที่</label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-[var(--pos-muted)]">
-                    <Calendar size={16} />
-                  </div>
-                  <Input
-                    type="date"
-                    {...register('expense_date')}
-                    className="pos-input pl-10"
-                    fullWidth
-                  />
-                </div>
+                <Controller
+                  name="expense_date"
+                  control={control}
+                  render={({ field: { onChange, value } }) => (
+                    <HeroDatePicker value={value} onChange={onChange} placeholder="เลือกวันที่" />
+                  )}
+                />
                 {errors.expense_date && <p className="text-red-500 text-xs mt-1">{errors.expense_date.message}</p>}
               </div>
 
@@ -239,16 +235,18 @@ export default function Expenses() {
                   name="amount"
                   control={control}
                   render={({ field: { onChange, value } }) => (
-                    <NumericFormat
-                      value={value as string | number}
-                      onValueChange={(values) => {
-                        onChange(values.floatValue);
-                      }}
-                      thousandSeparator=","
-                      allowNegative={false}
-                      className="pos-input w-full px-3 py-2 text-right"
-                      placeholder="0.00"
-                    />
+                    <NumberField.Root
+                      value={value ? Number(value) : undefined}
+                      onValueChange={onChange}
+                      minValue={0}
+                      fullWidth
+                    >
+                      <NumberField.Group className="pos-input">
+                        <NumberField.DecrementButton aria-label="ลด">−</NumberField.DecrementButton>
+                        <NumberField.Input className="text-right" placeholder="0.00" />
+                        <NumberField.IncrementButton aria-label="เพิ่ม">+</NumberField.IncrementButton>
+                      </NumberField.Group>
+                    </NumberField.Root>
                   )}
                 />
                 {errors.amount && <p className="text-red-500 text-xs mt-1">{errors.amount.message}</p>}
@@ -288,23 +286,29 @@ export default function Expenses() {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
               <h2 className="text-lg font-black text-[var(--pos-text)]">ประวัติรายจ่าย</h2>
               
-              <div className="flex gap-2">
-                <select
-                  value={filterBranch}
-                  onChange={(e) => setFilterBranch(e.target.value)}
-                  className="pos-input px-3 py-1.5 text-sm"
+              <div className="flex flex-wrap items-center gap-2">
+                <Select.Root
+                  fullWidth={false}
+                  className="min-w-[130px]"
+                  selectedKey={filterBranch}
+                  onSelectionChange={(key) => setFilterBranch(String(key))}
                 >
-                  <option value="all">ทุกสาขา</option>
-                  {branches.map(b => (
-                    <option key={b.branch_id} value={b.branch_id}>{b.name}</option>
-                  ))}
-                </select>
-                
-                <input
-                  type="date"
+                  <Select.Trigger><Select.Value /></Select.Trigger>
+                  <Select.Popover>
+                    <ListBox>
+                      <ListBoxItem id="all">ทุกสาขา</ListBoxItem>
+                      {branches.map(b => (
+                        <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select.Root>
+
+                <HeroDatePicker
                   value={filterDate}
-                  onChange={(e) => setFilterDate(e.target.value)}
-                  className="pos-input px-3 py-1.5 text-sm"
+                  onChange={setFilterDate}
+                  className="min-w-[140px]"
+                  placeholder="เลือกวันที่"
                 />
                 {filterDate && (
                   <button 
