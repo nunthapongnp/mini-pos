@@ -19,6 +19,21 @@
   justify-content: center;
 }
 
+/*
+ * HeroUI's ModalBackdrop is rendered through a portal that React Aria
+ * sometimes fails to unmount after the exit animation, leaving a full-screen
+ * [data-exiting] backdrop in the DOM. Because the Tailwind `fade-out` utility
+ * is not emitted, that leftover backdrop stays fully opaque and intercepts
+ * every pointer event, making the page appear frozen after closing a modal.
+ * Force the exiting backdrop to fade out, become invisible and never capture
+ * pointer events so it can never block interaction.
+ */
+.modal__backdrop[data-exiting="true"] {
+  animation: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 :root {
   --pos-bg: #eef2ea;
   --pos-panel: #ffffff;
