@@ -161,7 +161,7 @@ export default function Orders() {
             const queueTone = index % 4 === 2 ? 'is-yellow' : '';
 
             return (
-              <article key={order.tx_id} className="pos-card-flat flex min-h-[340px] flex-col p-5">
+              <article key={order.tx_id} className="pos-card-flat flex min-h-[300px] flex-col p-4 md:p-5">
                 <div className="mb-4 flex items-start justify-between gap-4">
                   <div className="flex min-w-0 gap-3">
                     <div className={`queue-badge ${queueTone}`}>{order.queue_number || '-'}</div>

@@ -35,7 +35,7 @@ const MENU_ITEMS: MenuItemDef[] = [
 ];
 
 function useLg() {
-  const mql = typeof window !== 'undefined' ? window.matchMedia('(min-width:1024px)') : null;
+  const mql = typeof window !== 'undefined' ? window.matchMedia('(min-width:768px)') : null;
   const [isLg, setIsLg] = useState(mql?.matches ?? true);
 
   useEffect(() => {

@@ -149,9 +149,9 @@ export default function Summary() {
           คำนวณเงินสดลิ้นชัก
         </CardHeader>
         
-        <CardContent className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-6">
+        <CardContent className="p-4 lg:p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-8">
+            <div className="space-y-4 lg:space-y-6">
               <div>
                 <label className="block text-sm font-medium text-default-700 mb-2">
                   ระบบคำนวณได้ (ทอนตั้งต้น + ขายเงินสด)
@@ -179,7 +179,7 @@ export default function Summary() {
               </div>
             </div>
 
-            <div className="space-y-6 rounded-lg border border-[var(--pos-border)] bg-[#f7f8f3] p-6">
+            <div className="space-y-4 lg:space-y-6 rounded-lg border border-[var(--pos-border)] bg-[#f7f8f3] p-4 lg:p-6">
               <div>
                 <p className="mb-2 text-sm font-bold text-[var(--pos-muted)]">ส่วนต่าง (นับจริง - ระบบ)</p>
                 <div className={`text-2xl font-bold flex items-center ${

@@ -229,9 +229,47 @@ button {
 
 .table-like tbody tr:last-child td {
   border-bottom: 0;
-}*/
+}
 
-/* Custom scrollbar */
+/* ============================================================
+ * Compact density — applies below the `md` breakpoint
+ * (< 768px, phones). Keep tablet+ layout untouched.
+ * These only tighten paddings/gaps/sizes for smaller screens.
+ * ============================================================ */
+@media (max-width: 767.98px) {
+  /* Form controls: a touch shorter for dense tablet rows */
+  .pos-input {
+    min-height: 40px;
+  }
+
+  /* Fixed-height row utilities used for primary actions */
+  .min-h-11 {
+    min-height: 2.5rem !important;
+  }
+  .min-h-12 {
+    min-height: 2.75rem !important;
+  }
+
+  /* Queue badges & status pills: compact for the order grids */
+  .queue-badge {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+  }
+  .status-pill {
+    min-height: 22px !important;
+    padding: 3px 8px !important;
+    font-size: 0.72rem !important;
+  }
+
+  /* Page headings: slightly smaller display type */
+  header h1 {
+    font-size: 1.5rem !important;
+    line-height: 1.25 !important;
+  }
+}
 ::-webkit-scrollbar {
   width: 6px;
 }

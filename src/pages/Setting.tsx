@@ -161,7 +161,7 @@ export default function Setting() {
         <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">จัดการเมนู สาขา และข้อมูลรับชำระเงิน</p>
       </header>
 
-      <div className="space-y-8">
+      <div className="space-y-6 lg:space-y-8">
         <section>
           <div className="flex justify-between items-center mb-4">
             <h2 className="flex items-center gap-2 text-lg font-black text-[var(--pos-text)]">

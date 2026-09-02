@@ -92,7 +92,7 @@ export default function POS() {
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-scroll bg-[#f3f4ef] xl:flex-row">
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-col gap-3 border-b border-[var(--pos-border)] bg-[#f3f4ef]/90 p-5">
+        <header className="flex flex-col gap-2 border-b border-[var(--pos-border)] bg-[#f3f4ef]/90 p-3 lg:gap-3 lg:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold text-[var(--pos-muted)]">Choose Menu</p>
@@ -131,19 +131,19 @@ export default function POS() {
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 lg:p-5">
           {isLoading ? (
             <div className="flex h-full items-center justify-center">
               <Spinner color="accent" size="lg" />
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-5 2xl:grid-cols-3">
               {filteredMenus.map((menu, index) => (
                 <button
                   key={menu.menu_id}
                   type="button"
                   onClick={() => handleAddToCart(menu)}
-                  className="pos-card-flat group flex min-h-[280px] flex-col overflow-hidden text-left transition hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(18,43,36,0.12)]"
+                  className="pos-card-flat group flex min-h-[220px] flex-col overflow-hidden text-left transition hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(18,43,36,0.12)] lg:min-h-[280px]"
                 >
                   <div className="relative aspect-[1.55] overflow-hidden bg-[#e7ebe3]">
                     {menu.image_url ? (
@@ -187,21 +187,21 @@ export default function POS() {
       </section>
 
       <aside className="flex w-full shrink-0 flex-col border-t border-[var(--pos-border)] bg-white xl:w-[380px] xl:border-l xl:border-t-0">
-        <div className="border-b border-[var(--pos-border)] p-5">
+        <div className="border-b border-[var(--pos-border)] p-3 lg:p-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-[var(--pos-muted)]">Order Detail</p>
-              <h2 className="text-2xl font-black text-[var(--pos-text)]">ออเดอร์ปัจจุบัน</h2>
+              <p className="text-xs font-semibold text-[var(--pos-muted)]">Order Detail</p>
+              <h2 className="text-xl font-black text-[var(--pos-text)]">ออเดอร์ปัจจุบัน</h2>
             </div>
             <span className="queue-badge">{totalItems || 0}</span>
           </div>
         </div>
 
-        <div className="min-h-[260px] flex-1 overflow-y-auto p-5">
+        <div className="min-h-[180px] flex-1 overflow-y-auto p-3 lg:min-h-[260px] lg:p-5">
           {items.length === 0 ? (
-            <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-lg border border-dashed border-[var(--pos-border)] bg-[#f7f8f3] text-center text-[var(--pos-muted)]">
+            <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-lg border border-dashed border-[var(--pos-border)] bg-[#f7f8f3] text-center text-[var(--pos-muted)]">
               <p className="font-bold text-[var(--pos-text)]">ยังไม่มีสินค้า</p>
-              <p className="mt-1 text-sm">เลือกเมนูจากรายการด้านซ้าย</p>
+              <p className="mt-1 text-xs">เลือกเมนูจากรายการด้านซ้าย</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -267,7 +267,7 @@ export default function POS() {
           )}
         </div>
 
-        <div className="border-t border-[var(--pos-border)] bg-[#f7f8f3] p-5">
+        <div className="border-t border-[var(--pos-border)] bg-[#f7f8f3] p-3 lg:p-5">
           <div className="mb-4 space-y-2">
             <div className="flex items-center justify-between text-sm font-semibold text-[var(--pos-muted)]">
               <span>Items ({totalItems})</span>
@@ -279,12 +279,12 @@ export default function POS() {
             </div>
           </div>
 
-          <div className="grid grid-cols-[1fr_2fr] gap-3">
+          <div className="grid grid-cols-[1fr_2fr] gap-2 lg:gap-3">
             <Button
               variant="secondary"
               onPress={clearCart}
               isDisabled={items.length === 0}
-              className="pos-btn-soft min-h-12"
+              className="pos-btn-soft min-h-10 lg:min-h-12"
             >
               ล้าง
             </Button>
@@ -292,7 +292,7 @@ export default function POS() {
               variant="primary"
               onPress={handleCheckout}
               isDisabled={items.length === 0}
-              className="pos-btn-primary min-h-12"
+              className="pos-btn-primary min-h-10 lg:min-h-12"
             >
               Checkout <ChevronRight size={18} />
             </Button>
