@@ -3,13 +3,11 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { toast } from 'sonner';
-import { Trash2, MapPin, Tag, FileText } from 'lucide-react';
+import { Trash2, MapPin, Tag, FileText, Plus, X } from 'lucide-react';
 import { format, startOfDay, endOfDay, parseISO } from 'date-fns';
 import {
   Button,
   Card,
-  CardHeader,
-  CardTitle,
   CardContent,
   TextArea,
   Select,
@@ -17,7 +15,8 @@ import {
   ListBoxItem,
   NumberField,
   Chip,
-  Spinner
+  Spinner,
+  Drawer
 } from '@heroui/react';
 import HeroDatePicker from '../components/HeroDatePicker';
 import type { Branch, Expense } from '../types';
@@ -56,6 +55,7 @@ export default function Expenses() {
   // Filters
   const [filterBranch, setFilterBranch] = useState('all');
   const [filterDate, setFilterDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const { control, register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(expenseSchema),
@@ -119,6 +119,7 @@ export default function Expenses() {
       });
       toast.success('บันทึกรายจ่ายสำเร็จ');
       reset({ ...data, amount: '', note: '' });
+      setIsFormOpen(false);
       fetchExpenses();
     } catch (error) {
       toast.error('เกิดข้อผิดพลาดในการบันทึกรายจ่าย');
@@ -146,14 +147,128 @@ export default function Expenses() {
         <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">บันทึกและติดตามรายจ่ายของแต่ละสาขา</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 items-start">
-        {/* Form Section */}
-        <Card className="pos-card-flat md:col-span-1 p-4 lg:p-5">
-          <CardHeader className="p-0 pb-4">
-            <CardTitle className="border-b border-[var(--pos-border)] pb-3 text-lg font-black text-[var(--pos-text)]">เพิ่มรายการใหม่</CardTitle>
-          </CardHeader>
+      <div className="flex flex-col gap-6">
+        {/* List Section */}
+        <Card className="pos-card-flat p-5">
           <CardContent className="p-0">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+              <h2 className="text-lg font-black text-[var(--pos-text)]">ประวัติรายจ่าย</h2>
+              
+              <div className="flex flex-wrap items-center gap-2">
+                <Select.Root
+                  fullWidth={false}
+                  className="min-w-[130px]"
+                  selectedKey={filterBranch}
+                  onSelectionChange={(key) => setFilterBranch(String(key))}
+                >
+                  <Select.Trigger><Select.Value /></Select.Trigger>
+                  <Select.Popover>
+                    <ListBox>
+                      <ListBoxItem id="all">ทุกสาขา</ListBoxItem>
+                      {branches.map(b => (
+                        <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select.Root>
+
+                <HeroDatePicker
+                  value={filterDate}
+                  onChange={setFilterDate}
+                  className="min-w-[140px]"
+                  placeholder="เลือกวันที่"
+                />
+                {filterDate && (
+                  <button 
+                    onClick={() => setFilterDate('')}
+                    className="text-sm font-bold text-[var(--pos-muted)] hover:text-[var(--pos-teal)]"
+                  >
+                    ล้าง
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="table-like text-left">
+                <thead>
+                  <tr>
+                    <th className="px-4">วันที่</th>
+                    <th className="px-4">สาขา</th>
+                    <th className="px-4">หมวดหมู่</th>
+                    <th className="px-4">รายละเอียด</th>
+                    <th className="px-4 text-right">จำนวนเงิน</th>
+                    <th className="px-4 text-center">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr><td colSpan={6} className="text-center py-8"><Spinner size="lg" /></td></tr>
+                  ) : expenses.length > 0 ? (
+                    expenses.map(exp => {
+                      const branch = branches.find(b => b.branch_id === exp.branch_id);
+                      return (
+                        <tr key={exp.expense_id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                          <td className="px-4 text-sm text-[var(--pos-muted)]">
+                            {exp.expense_date && 'toDate' in exp.expense_date ? format(exp.expense_date.toDate(), 'dd/MM/yyyy') : '-'}
+                          </td>
+                          <td className="px-4 text-sm font-bold text-[var(--pos-text)]">
+                            {branch ? branch.name : 'ไม่ทราบ'}
+                          </td>
+                          <td className="px-4">
+                            <Chip color={CATEGORY_COLORS[exp.category_type] ?? 'default'} variant="soft" size="sm">
+                              {getCategoryLabel(exp.category_type)}
+                            </Chip>
+                          </td>
+                          <td className="max-w-[200px] truncate px-4 text-sm text-[var(--pos-muted)]" title={exp.note}>
+                            {exp.note || '-'}
+                          </td>
+                          <td className="px-4 text-right text-sm font-black text-[var(--pos-text)]">
+                            ฿{exp.amount?.toLocaleString()}
+                          </td>
+                          <td className="px-4 text-center">
+                            <Button
+                              variant="ghost"
+                              isIconOnly
+                              size="sm"
+                              onPress={() => handleDelete(exp.expense_id)}
+                              className="text-red-400 hover:text-red-600"
+                              aria-label="ลบ"
+                            >
+                              <Trash2 size={18} />
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr><td colSpan={6} className="text-center py-8 text-gray-400">ไม่พบข้อมูลรายจ่าย</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Add expense drawer */}
+      <Drawer isOpen={isFormOpen} onOpenChange={setIsFormOpen}>
+        <Drawer.Trigger className="fixed bottom-6 right-6 z-40 h-14 w-14 rounded-full bg-[var(--pos-teal)] p-0 text-white shadow-lg transition hover:bg-[var(--pos-teal-dark)]">
+          <span className="flex h-full w-full items-center justify-center">
+            <Plus size={28} />
+          </span>
+        </Drawer.Trigger>
+
+        <Drawer.Content placement="right" className="max-w-md">
+          <Drawer.Header className="flex items-center justify-between border-b border-[var(--pos-border)]">
+            <Drawer.Heading className="text-xl font-black text-[var(--pos-text)]">เพิ่มรายการใหม่</Drawer.Heading>
+            <Drawer.CloseTrigger aria-label="ปิด" className="close-button--ghost">
+              <X size={18} />
+            </Drawer.CloseTrigger>
+          </Drawer.Header>
+
+          <Drawer.Body>
+            <form id="expense-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">วันที่</label>
                 <Controller
@@ -267,121 +382,22 @@ export default function Expenses() {
                   />
                 </div>
               </div>
-
-              <Button
-                type="submit"
-                fullWidth
-                isDisabled={isSubmitting}
-                className="pos-btn-primary min-h-12"
-              >
-                {isSubmitting ? 'กำลังบันทึก...' : 'บันทึกรายจ่าย'}
-              </Button>
             </form>
-          </CardContent>
-        </Card>
+          </Drawer.Body>
 
-        {/* List Section */}
-        <Card className="pos-card-flat md:col-span-2 p-5">
-          <CardContent className="p-0">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
-              <h2 className="text-lg font-black text-[var(--pos-text)]">ประวัติรายจ่าย</h2>
-              
-              <div className="flex flex-wrap items-center gap-2">
-                <Select.Root
-                  fullWidth={false}
-                  className="min-w-[130px]"
-                  selectedKey={filterBranch}
-                  onSelectionChange={(key) => setFilterBranch(String(key))}
-                >
-                  <Select.Trigger><Select.Value /></Select.Trigger>
-                  <Select.Popover>
-                    <ListBox>
-                      <ListBoxItem id="all">ทุกสาขา</ListBoxItem>
-                      {branches.map(b => (
-                        <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
-                      ))}
-                    </ListBox>
-                  </Select.Popover>
-                </Select.Root>
-
-                <HeroDatePicker
-                  value={filterDate}
-                  onChange={setFilterDate}
-                  className="min-w-[140px]"
-                  placeholder="เลือกวันที่"
-                />
-                {filterDate && (
-                  <button 
-                    onClick={() => setFilterDate('')}
-                    className="text-sm font-bold text-[var(--pos-muted)] hover:text-[var(--pos-teal)]"
-                  >
-                    ล้าง
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="table-like text-left">
-                <thead>
-                  <tr>
-                    <th className="px-4">วันที่</th>
-                    <th className="px-4">สาขา</th>
-                    <th className="px-4">หมวดหมู่</th>
-                    <th className="px-4">รายละเอียด</th>
-                    <th className="px-4 text-right">จำนวนเงิน</th>
-                    <th className="px-4 text-center">จัดการ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr><td colSpan={6} className="text-center py-8"><Spinner size="lg" /></td></tr>
-                  ) : expenses.length > 0 ? (
-                    expenses.map(exp => {
-                      const branch = branches.find(b => b.branch_id === exp.branch_id);
-                      return (
-                        <tr key={exp.expense_id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                          <td className="px-4 text-sm text-[var(--pos-muted)]">
-                            {exp.expense_date && 'toDate' in exp.expense_date ? format(exp.expense_date.toDate(), 'dd/MM/yyyy') : '-'}
-                          </td>
-                          <td className="px-4 text-sm font-bold text-[var(--pos-text)]">
-                            {branch ? branch.name : 'ไม่ทราบ'}
-                          </td>
-                          <td className="px-4">
-                            <Chip color={CATEGORY_COLORS[exp.category_type] ?? 'default'} variant="soft" size="sm">
-                              {getCategoryLabel(exp.category_type)}
-                            </Chip>
-                          </td>
-                          <td className="max-w-[200px] truncate px-4 text-sm text-[var(--pos-muted)]" title={exp.note}>
-                            {exp.note || '-'}
-                          </td>
-                          <td className="px-4 text-right text-sm font-black text-[var(--pos-text)]">
-                            ฿{exp.amount?.toLocaleString()}
-                          </td>
-                          <td className="px-4 text-center">
-                            <Button
-                              variant="ghost"
-                              isIconOnly
-                              size="sm"
-                              onPress={() => handleDelete(exp.expense_id)}
-                              className="text-red-400 hover:text-red-600"
-                              aria-label="ลบ"
-                            >
-                              <Trash2 size={18} />
-                            </Button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr><td colSpan={6} className="text-center py-8 text-gray-400">ไม่พบข้อมูลรายจ่าย</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          <Drawer.Footer>
+            <Button
+              type="submit"
+              form="expense-form"
+              fullWidth
+              isDisabled={isSubmitting}
+              className="pos-btn-primary min-h-12"
+            >
+              {isSubmitting ? 'กำลังบันทึก...' : 'บันทึกรายจ่าย'}
+            </Button>
+          </Drawer.Footer>
+        </Drawer.Content>
+      </Drawer>
     </div>
   );
 }
