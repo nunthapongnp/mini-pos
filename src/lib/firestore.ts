@@ -163,6 +163,24 @@ export const getTransactionsByBranch = async (
   return snap.docs.map((d) => ({ tx_id: d.id, ...d.data() }) as Transaction);
 };
 
+export const subscribeTransactionsByBranch = (
+  branchId: string,
+  startDate: Date,
+  endDate: Date,
+  callback: (data: Transaction[]) => void
+): Unsubscribe => {
+  const q = query(
+    collection(db, 'transactions'),
+    where('branch_id', '==', branchId),
+    where('timestamp', '>=', Timestamp.fromDate(startDate)),
+    where('timestamp', '<=', Timestamp.fromDate(endDate)),
+    orderBy('timestamp', 'desc')
+  );
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => ({ tx_id: d.id, ...d.data() }) as Transaction));
+  });
+};
+
 export const subscribeTransactions = (
   shiftId: string,
   callback: (data: Transaction[]) => void
