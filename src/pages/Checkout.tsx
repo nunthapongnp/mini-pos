@@ -247,7 +247,7 @@ export default function Checkout() {
           </div>
 
           <div className="grid grid-cols-4 gap-2">
-            {[20, 50, 100, 500].map((amt) => (
+            {[20, 50, 100, 500, 1000].map((amt) => (
               <Button
                 key={amt}
                 variant="secondary"

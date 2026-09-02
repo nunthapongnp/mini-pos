@@ -90,7 +90,7 @@ export default function POS() {
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-scroll bg-[#f3f4ef] xl:flex-row">
+    <div className="flex h-full min-h-0 w-full flex-col overflow-scroll bg-[#f3f4ef] lg:flex-row">
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-col gap-2 border-b border-[var(--pos-border)] bg-[#f3f4ef]/90 p-3 lg:gap-3 lg:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -137,7 +137,7 @@ export default function POS() {
               <Spinner color="accent" size="lg" />
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-5 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
               {filteredMenus.map((menu, index) => (
                 <button
                   key={menu.menu_id}
@@ -186,7 +186,7 @@ export default function POS() {
         </div>
       </section>
 
-      <aside className="flex w-full shrink-0 flex-col border-t border-[var(--pos-border)] bg-white xl:w-[380px] xl:border-l xl:border-t-0">
+      <aside className="flex w-full shrink-0 flex-col border-t border-[var(--pos-border)] bg-white lg:w-[30%] lg:border-l lg:border-t-0">
         <div className="border-b border-[var(--pos-border)] p-3 lg:p-5">
           <div className="flex items-center justify-between">
             <div>

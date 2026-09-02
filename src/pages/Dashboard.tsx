@@ -1,31 +1,31 @@
 import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
+import {
   startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth,
   format
 } from 'date-fns';
 import { th } from 'date-fns/locale';
-import { 
-  DollarSign, Receipt, TrendingUp, Calendar, Clock, 
+import {
+  DollarSign, Receipt, TrendingUp, Calendar, Clock,
   MapPin, AlertCircle, Download, Power, Plus, Bell
 } from 'lucide-react';
 import {
   Button,
-  Input,
   Select,
   ListBox,
   ListBoxItem,
   Spinner
 } from '@heroui/react';
+import HeroDatePicker from '../components/HeroDatePicker';
 import type {
   Branch,
   Transaction,
   Expense,
   Shift
 } from '../types';
-import { 
-  getTransactionsByBranch, getExpensesByBranch, getBranches, 
-  getShiftsByBranch, closeShift, subscribeTransactionsByBranch 
+import {
+  getTransactionsByBranch, getExpensesByBranch, getBranches,
+  getShiftsByBranch, closeShift, subscribeTransactionsByBranch
 } from '../lib/firestore';
 import { toast } from 'sonner';
 import { useAuthStore } from '../stores';
@@ -46,7 +46,7 @@ export default function Dashboard() {
   const [dateRangeType, setDateRangeType] = useState<DateRangeType>('today');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
-  
+
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [activeShifts, setActiveShifts] = useState<Shift[]>([]);
@@ -76,9 +76,9 @@ export default function Dashboard() {
         return { start: startOfMonth(now), end: endOfMonth(now) };
       case 'custom':
         if (customStartDate && customEndDate) {
-          return { 
-            start: startOfDay(new Date(customStartDate)), 
-            end: endOfDay(new Date(customEndDate)) 
+          return {
+            start: startOfDay(new Date(customStartDate)),
+            end: endOfDay(new Date(customEndDate))
           };
         }
         return { start: startOfDay(now), end: endOfDay(now) };
@@ -95,19 +95,19 @@ export default function Dashboard() {
         let allExpenses: Expense[] = [];
         let allActiveShifts: Shift[] = [];
 
-        const branchIds = selectedBranch === 'all' 
-          ? branches.map(b => b.branch_id) 
+        const branchIds = selectedBranch === 'all'
+          ? branches.map(b => b.branch_id)
           : [selectedBranch];
 
         for (const branchId of branchIds) {
           if (!branchId) continue;
-          
+
           const txs = await getTransactionsByBranch(branchId, dateRange.start, dateRange.end);
           allTransactions = [...allTransactions, ...(txs || [])];
-          
+
           const exps = await getExpensesByBranch(branchId, dateRange.start, dateRange.end);
           allExpenses = [...allExpenses, ...(exps || [])];
-          
+
           const shifts = await getShiftsByBranch(branchId, new Date(2000, 0, 1), new Date(2100, 0, 1));
           if (shifts) {
             allActiveShifts = [...allActiveShifts, ...shifts.filter(s => s.status === 'active')];
@@ -134,15 +134,15 @@ export default function Dashboard() {
   useEffect(() => {
     if (branches.length === 0) return;
 
-    const branchIds = selectedBranch === 'all' 
-      ? branches.map(b => b.branch_id) 
+    const branchIds = selectedBranch === 'all'
+      ? branches.map(b => b.branch_id)
       : [selectedBranch];
 
     const unsubscribes = branchIds
       .filter(Boolean)
       .map(branchId =>
         subscribeTransactionsByBranch(branchId, dateRange.start, dateRange.end, (txs) => {
-          setNewOrdersCount(txs.filter(tx => tx.status === 'completed').length);
+          setNewOrdersCount(txs.filter(tx => tx.status !== 'cancelled' && tx.status !== 'served').length);
         })
       );
 
@@ -321,18 +321,18 @@ export default function Dashboard() {
 
           {dateRangeType === 'custom' && (
             <div className="flex flex-1 items-end gap-2">
-              <Input
-                type="date"
+              <HeroDatePicker
                 value={customStartDate}
-                onChange={(e) => setCustomStartDate(e.target.value)}
-                className="pos-input w-full"
+                onChange={setCustomStartDate}
+                className="w-full"
+                placeholder="เริ่มต้น"
               />
               <span className="mb-3 text-[var(--pos-muted)]">-</span>
-              <Input
-                type="date"
+              <HeroDatePicker
                 value={customEndDate}
-                onChange={(e) => setCustomEndDate(e.target.value)}
-                className="pos-input w-full"
+                onChange={setCustomEndDate}
+                className="w-full"
+                placeholder="สิ้นสุด"
               />
             </div>
           )}
@@ -370,7 +370,7 @@ export default function Dashboard() {
               <Spinner size="lg" />
             </div>
           ) : recentTransactions.length > 0 ? (
-            <div className="space-y-3">
+            <div className="space-y-3 overflow-y-auto pr-1" style={{ maxHeight: 'calc((3.25rem + 0.75rem) * 4)' }}>
               {recentTransactions.map((tx, index) => {
                 const txDate = getTransactionDate(tx.timestamp);
                 return (

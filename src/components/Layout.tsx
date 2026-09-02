@@ -34,27 +34,17 @@ const MENU_ITEMS: MenuItemDef[] = [
   { path: '/setting', label: 'Settings', icon: Settings, roles: ['admin', 'owner'] },
 ];
 
-function useLg() {
-  const mql = typeof window !== 'undefined' ? window.matchMedia('(min-width:768px)') : null;
-  const [isLg, setIsLg] = useState(mql?.matches ?? true);
-
-  useEffect(() => {
-    if (!mql) return;
-    const on = () => setIsLg(mql.matches);
-    mql.addEventListener('change', on);
-    return () => mql.removeEventListener('change', on);
-  }, []);
-
-  return isLg;
-}
-
 export default function Layout() {
-  const isLg = useLg();
-  const [isCollapsed, setIsCollapsed] = useState(!isLg);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    const stored = typeof window !== 'undefined' ? window.localStorage.getItem('sidebar-collapsed') : null;
+    return stored !== null ? stored === 'true' : true;
+  });
 
   useEffect(() => {
-    setIsCollapsed(!isLg);
-  }, [isLg]);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('sidebar-collapsed', String(isCollapsed));
+    }
+  }, [isCollapsed]);
   const [showOpenModal, setShowOpenModal] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [startingCash, setStartingCash] = useState('');

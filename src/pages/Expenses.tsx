@@ -2,24 +2,30 @@ import { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { NumericFormat } from 'react-number-format';
 import { toast } from 'sonner';
-import { Trash2, Calendar, MapPin, Tag, FileText } from 'lucide-react';
+import { Trash2, MapPin, Tag, FileText, Plus, X } from 'lucide-react';
 import { format, startOfDay, endOfDay, parseISO } from 'date-fns';
 import {
   Button,
   Card,
-  CardHeader,
-  CardTitle,
   CardContent,
-  Input,
   TextArea,
   Select,
   ListBox,
   ListBoxItem,
+  NumberField,
   Chip,
-  Spinner
+  Spinner,
+  Modal,
+  ModalBackdrop,
+  ModalContainer,
+  ModalDialog,
+  ModalHeader,
+  ModalHeading,
+  ModalBody,
+  ModalFooter
 } from '@heroui/react';
+import HeroDatePicker from '../components/HeroDatePicker';
 import type { Branch, Expense } from '../types';
 import { getBranches, getExpensesByBranch, addExpense, deleteExpense } from '../lib/firestore';
 
@@ -56,6 +62,7 @@ export default function Expenses() {
   // Filters
   const [filterBranch, setFilterBranch] = useState('all');
   const [filterDate, setFilterDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const { control, register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(expenseSchema),
@@ -119,6 +126,7 @@ export default function Expenses() {
       });
       toast.success('บันทึกรายจ่ายสำเร็จ');
       reset({ ...data, amount: '', note: '' });
+      setIsFormOpen(false);
       fetchExpenses();
     } catch (error) {
       toast.error('เกิดข้อผิดพลาดในการบันทึกรายจ่าย');
@@ -146,165 +154,36 @@ export default function Expenses() {
         <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">บันทึกและติดตามรายจ่ายของแต่ละสาขา</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 items-start">
-        {/* Form Section */}
-        <Card className="pos-card-flat md:col-span-1 p-4 lg:p-5">
-          <CardHeader className="p-0 pb-4">
-            <CardTitle className="border-b border-[var(--pos-border)] pb-3 text-lg font-black text-[var(--pos-text)]">เพิ่มรายการใหม่</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">วันที่</label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-[var(--pos-muted)]">
-                    <Calendar size={16} />
-                  </div>
-                  <Input
-                    type="date"
-                    {...register('expense_date')}
-                    className="pos-input pl-10"
-                    fullWidth
-                  />
-                </div>
-                {errors.expense_date && <p className="text-red-500 text-xs mt-1">{errors.expense_date.message}</p>}
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">สาขา</label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-[var(--pos-muted)]">
-                    <MapPin size={16} />
-                  </div>
-                  <Controller
-                    name="branch_id"
-                    control={control}
-                    render={({ field: { onChange, value } }) => (
-                      <Select.Root
-                        fullWidth
-                        className="pl-10"
-                        selectedKey={value || undefined}
-                        onSelectionChange={(key) => onChange(String(key))}
-                      >
-                        <Select.Trigger><Select.Value /></Select.Trigger>
-                        <Select.Popover>
-                          <ListBox>
-                            <ListBoxItem id="">เลือกสาขา</ListBoxItem>
-                            {branches.map(b => (
-                              <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
-                            ))}
-                          </ListBox>
-                        </Select.Popover>
-                      </Select.Root>
-                    )}
-                  />
-                </div>
-                {errors.branch_id && <p className="text-red-500 text-xs mt-1">{errors.branch_id.message}</p>}
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">หมวดหมู่</label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-[var(--pos-muted)]">
-                    <Tag size={16} />
-                  </div>
-                  <Controller
-                    name="category_type"
-                    control={control}
-                    render={({ field: { onChange, value } }) => (
-                      <Select.Root
-                        fullWidth
-                        className="pl-10"
-                        selectedKey={value || undefined}
-                        onSelectionChange={(key) => onChange(String(key))}
-                      >
-                        <Select.Trigger><Select.Value /></Select.Trigger>
-                        <Select.Popover>
-                          <ListBox>
-                            {CATEGORIES.map(cat => (
-                              <ListBoxItem key={cat.value} id={cat.value}>{cat.label}</ListBoxItem>
-                            ))}
-                          </ListBox>
-                        </Select.Popover>
-                      </Select.Root>
-                    )}
-                  />
-                </div>
-                {errors.category_type && <p className="text-red-500 text-xs mt-1">{errors.category_type.message}</p>}
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">จำนวนเงิน (บาท)</label>
-                <Controller
-                  name="amount"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <NumericFormat
-                      value={value as string | number}
-                      onValueChange={(values) => {
-                        onChange(values.floatValue);
-                      }}
-                      thousandSeparator=","
-                      allowNegative={false}
-                      className="pos-input w-full px-3 py-2 text-right"
-                      placeholder="0.00"
-                    />
-                  )}
-                />
-                {errors.amount && <p className="text-red-500 text-xs mt-1">{errors.amount.message}</p>}
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">หมายเหตุ (ถ้ามี)</label>
-                <div className="relative">
-                  <div className="absolute left-3 top-3 z-10 text-[var(--pos-muted)]">
-                    <FileText size={16} />
-                  </div>
-                  <TextArea
-                    {...register('note')}
-                    rows={3}
-                    className="pos-input resize-none pl-10"
-                    placeholder="รายละเอียดเพิ่มเติม..."
-                    fullWidth
-                  />
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                fullWidth
-                isDisabled={isSubmitting}
-                className="pos-btn-primary min-h-12"
-              >
-                {isSubmitting ? 'กำลังบันทึก...' : 'บันทึกรายจ่าย'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
+      <div className="flex flex-col gap-6">
         {/* List Section */}
-        <Card className="pos-card-flat md:col-span-2 p-5">
+        <Card className="pos-card-flat p-5">
           <CardContent className="p-0">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
               <h2 className="text-lg font-black text-[var(--pos-text)]">ประวัติรายจ่าย</h2>
               
-              <div className="flex gap-2">
-                <select
-                  value={filterBranch}
-                  onChange={(e) => setFilterBranch(e.target.value)}
-                  className="pos-input px-3 py-1.5 text-sm"
+              <div className="flex flex-wrap items-center gap-2">
+                <Select.Root
+                  fullWidth={false}
+                  className="min-w-[130px]"
+                  selectedKey={filterBranch}
+                  onSelectionChange={(key) => setFilterBranch(String(key))}
                 >
-                  <option value="all">ทุกสาขา</option>
-                  {branches.map(b => (
-                    <option key={b.branch_id} value={b.branch_id}>{b.name}</option>
-                  ))}
-                </select>
-                
-                <input
-                  type="date"
+                  <Select.Trigger><Select.Value /></Select.Trigger>
+                  <Select.Popover>
+                    <ListBox>
+                      <ListBoxItem id="all">ทุกสาขา</ListBoxItem>
+                      {branches.map(b => (
+                        <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select.Root>
+
+                <HeroDatePicker
                   value={filterDate}
-                  onChange={(e) => setFilterDate(e.target.value)}
-                  className="pos-input px-3 py-1.5 text-sm"
+                  onChange={setFilterDate}
+                  className="min-w-[140px]"
+                  placeholder="เลือกวันที่"
                 />
                 {filterDate && (
                   <button 
@@ -378,6 +257,164 @@ export default function Expenses() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Floating action button to add an expense */}
+      <Button
+        onPress={() => setIsFormOpen(true)}
+        aria-label="เพิ่มรายจ่าย"
+        className="fixed bottom-6 right-6 z-40 h-14 w-14 rounded-full bg-[var(--pos-teal)] p-0 text-white shadow-lg transition hover:bg-[var(--pos-teal-dark)]"
+      >
+        <Plus size={28} />
+      </Button>
+
+      {/* Add expense modal */}
+      <Modal isOpen={isFormOpen} onOpenChange={setIsFormOpen}>
+        <ModalBackdrop />
+        <ModalContainer placement="center">
+          <ModalDialog>
+            <ModalHeader>
+              <ModalHeading>เพิ่มรายการใหม่</ModalHeading>
+              <Button isIconOnly variant="ghost" size="sm" onPress={() => setIsFormOpen(false)}>
+                <X size={18} />
+              </Button>
+            </ModalHeader>
+
+            <form id="expense-form" onSubmit={handleSubmit(onSubmit)}>
+              <ModalBody>
+                <div className="space-y-4">
+                  <div>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">วันที่</label>
+                    <Controller
+                      name="expense_date"
+                      control={control}
+                      render={({ field: { onChange, value } }) => (
+                        <HeroDatePicker value={value} onChange={onChange} placeholder="เลือกวันที่" />
+                      )}
+                    />
+                    {errors.expense_date && <p className="text-red-500 text-xs mt-1">{errors.expense_date.message}</p>}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">สาขา</label>
+                    <div className="relative">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-[var(--pos-muted)]">
+                        <MapPin size={16} />
+                      </div>
+                      <Controller
+                        name="branch_id"
+                        control={control}
+                        render={({ field: { onChange, value } }) => (
+                          <Select.Root
+                            fullWidth
+                            className="pl-10"
+                            selectedKey={value || undefined}
+                            onSelectionChange={(key) => onChange(String(key))}
+                          >
+                            <Select.Trigger><Select.Value /></Select.Trigger>
+                            <Select.Popover>
+                              <ListBox>
+                                <ListBoxItem id="">เลือกสาขา</ListBoxItem>
+                                {branches.map(b => (
+                                  <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
+                                ))}
+                              </ListBox>
+                            </Select.Popover>
+                          </Select.Root>
+                        )}
+                      />
+                    </div>
+                    {errors.branch_id && <p className="text-red-500 text-xs mt-1">{errors.branch_id.message}</p>}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">หมวดหมู่</label>
+                    <div className="relative">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-[var(--pos-muted)]">
+                        <Tag size={16} />
+                      </div>
+                      <Controller
+                        name="category_type"
+                        control={control}
+                        render={({ field: { onChange, value } }) => (
+                          <Select.Root
+                            fullWidth
+                            className="pl-10"
+                            selectedKey={value || undefined}
+                            onSelectionChange={(key) => onChange(String(key))}
+                          >
+                            <Select.Trigger><Select.Value /></Select.Trigger>
+                            <Select.Popover>
+                              <ListBox>
+                                {CATEGORIES.map(cat => (
+                                  <ListBoxItem key={cat.value} id={cat.value}>{cat.label}</ListBoxItem>
+                                ))}
+                              </ListBox>
+                            </Select.Popover>
+                          </Select.Root>
+                        )}
+                      />
+                    </div>
+                    {errors.category_type && <p className="text-red-500 text-xs mt-1">{errors.category_type.message}</p>}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">จำนวนเงิน (บาท)</label>
+                    <Controller
+                      name="amount"
+                      control={control}
+                      render={({ field: { onChange, value } }) => (
+                        <NumberField.Root
+                          value={value ? Number(value) : undefined}
+                          onValueChange={onChange}
+                          minValue={0}
+                          fullWidth
+                        >
+                          <NumberField.Group className="pos-input">
+                            <NumberField.DecrementButton aria-label="ลด">−</NumberField.DecrementButton>
+                            <NumberField.Input className="text-right" placeholder="0.00" />
+                            <NumberField.IncrementButton aria-label="เพิ่ม">+</NumberField.IncrementButton>
+                          </NumberField.Group>
+                        </NumberField.Root>
+                      )}
+                    />
+                    {errors.amount && <p className="text-red-500 text-xs mt-1">{errors.amount.message}</p>}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">หมายเหตุ (ถ้ามี)</label>
+                    <div className="relative">
+                      <div className="absolute left-3 top-3 z-10 text-[var(--pos-muted)]">
+                        <FileText size={16} />
+                      </div>
+                      <TextArea
+                        {...register('note')}
+                        rows={3}
+                        className="pos-input resize-none pl-10"
+                        placeholder="รายละเอียดเพิ่มเติม..."
+                        fullWidth
+                      />
+                    </div>
+                  </div>
+                </div>
+              </ModalBody>
+
+              <ModalFooter>
+                <Button variant="secondary" onPress={() => setIsFormOpen(false)}>
+                  ยกเลิก
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="pos-btn-teal"
+                  isDisabled={isSubmitting}
+                >
+                  {isSubmitting ? 'กำลังบันทึก...' : 'บันทึกรายจ่าย'}
+                </Button>
+              </ModalFooter>
+            </form>
+          </ModalDialog>
+        </ModalContainer>
+      </Modal>
     </div>
   );
 }
