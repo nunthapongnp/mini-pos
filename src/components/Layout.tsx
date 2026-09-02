@@ -34,8 +34,27 @@ const MENU_ITEMS: MenuItemDef[] = [
   { path: '/setting', label: 'Settings', icon: Settings, roles: ['admin', 'owner'] },
 ];
 
+function useLg() {
+  const mql = typeof window !== 'undefined' ? window.matchMedia('(min-width:1024px)') : null;
+  const [isLg, setIsLg] = useState(mql?.matches ?? true);
+
+  useEffect(() => {
+    if (!mql) return;
+    const on = () => setIsLg(mql.matches);
+    mql.addEventListener('change', on);
+    return () => mql.removeEventListener('change', on);
+  }, []);
+
+  return isLg;
+}
+
 export default function Layout() {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const isLg = useLg();
+  const [isCollapsed, setIsCollapsed] = useState(!isLg);
+
+  useEffect(() => {
+    setIsCollapsed(!isLg);
+  }, [isLg]);
   const [showOpenModal, setShowOpenModal] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [startingCash, setStartingCash] = useState('');
@@ -139,7 +158,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="app-frame flex h-screen overflow-hidden p-3 font-sans text-[var(--pos-text)] md:p-5">
+    <div className="app-frame flex h-screen overflow-hidden p-3 text-[var(--pos-text)] md:p-5">
       {/* Sidebar */}
       <aside
         className={`pos-card flex flex-col overflow-hidden transition-all duration-300 ${
