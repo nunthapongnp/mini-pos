@@ -180,7 +180,7 @@ export default function MenuManagement() {
         <ModalBackdrop />
         <ModalContainer placement="center">
           <ModalDialog>
-            <ModalHeader>
+            <ModalHeader className="d-flex flex-row justify-between">
               <ModalHeading>{editingItem ? 'แก้ไขเมนู' : 'เพิ่มเมนูใหม่'}</ModalHeading>
               <ModalCloseTrigger />
             </ModalHeader>

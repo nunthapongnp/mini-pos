@@ -9,11 +9,9 @@ import {
   DollarSign, Receipt, TrendingUp, Calendar, Clock,
   MapPin, AlertCircle, Download, Power, Plus, Bell
 } from 'lucide-react';
+import PosSelect from '../components/layout/PosSelect';
 import {
   Button,
-  Select,
-  ListBox,
-  ListBoxItem,
   Spinner
 } from '@heroui/react';
 import HeroDatePicker from '../components/layout/HeroDatePicker';
@@ -264,7 +262,13 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <p className="rounded-lg bg-white px-4 py-2 text-sm font-bold text-[var(--pos-text)]">
-            {format(new Date(), 'EEEE, dd MMMM yyyy')}
+            {(() => {
+              const now = new Date();
+              const day = format(now, 'EEEE', { locale: th });
+              const date = format(now, 'dd MMMM', { locale: th });
+              const yearAD = now.getFullYear();
+              return `${day} ${date} ${yearAD}`;
+            })()}
           </p>
           <Button
             isDisabled
@@ -283,21 +287,16 @@ export default function Dashboard() {
             <label className="flex items-center gap-1 text-sm font-bold text-[var(--pos-muted)]">
               <MapPin size={16} /> สาขา
             </label>
-            <Select.Root
-              fullWidth
-              selectedKey={selectedBranch}
-              onSelectionChange={(key) => setSelectedBranch(key == null ? 'all' : String(key))}
-            >
-              <Select.Trigger><Select.Value /></Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  <ListBoxItem id="all">ทุกสาขา</ListBoxItem>
-                  {branches.map(b => (
-                    <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select.Root>
+            <PosSelect
+              value={selectedBranch}
+              onChange={(v) => setSelectedBranch(v || 'all')}
+              placeholder="ทุกสาขา"
+              className="w-full"
+              options={[
+                { value: 'all', label: 'ทุกสาขา' },
+                ...branches.map(b => ({ value: b.branch_id, label: b.name }))
+              ]}
+            />
           </div>
 
           <div className="flex-[2] space-y-2">

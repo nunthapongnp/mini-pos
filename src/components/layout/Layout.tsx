@@ -263,7 +263,7 @@ export default function Layout() {
         <ModalBackdrop />
         <ModalContainer placement="center">
           <ModalDialog>
-            <ModalHeader>
+            <ModalHeader className="d-flex flex-row justify-between">
               <ModalHeading>เปิดร้าน</ModalHeading>
               <Button isIconOnly variant="ghost" size="sm" onPress={() => setShowOpenModal(false)}>
                 <X size={18} />
@@ -302,7 +302,7 @@ export default function Layout() {
         <ModalBackdrop />
         <ModalContainer placement="center">
           <ModalDialog>
-            <ModalHeader>
+            <ModalHeader className="d-flex flex-row justify-between">
               <ModalHeading>ยืนยันการปิดร้าน</ModalHeading>
               <Button isIconOnly variant="ghost" size="sm" onPress={() => setShowCloseModal(false)}>
                 <X size={18} />

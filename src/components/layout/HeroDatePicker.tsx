@@ -22,10 +22,10 @@ export default function HeroDatePicker({ value, onChange, className, placeholder
     >
       <Group className="pos-input flex w-full items-center">
         <DatePicker.Trigger className="flex w-full items-center justify-between gap-2 px-3">
-          <span className={parsed ? 'text-[var(--pos-text)]' : 'text-[var(--pos-muted)]'}>
+          <span className="hidden truncate text-[var(--pos-text)] sm:inline">
             {parsed ? parsed.toString() : (placeholder ?? 'เลือกวันที่')}
           </span>
-          <CalendarDays size={16} className="text-[var(--pos-muted)]" />
+          <CalendarDays size={16} className="shrink-0 text-[var(--pos-muted)]" />
         </DatePicker.Trigger>
       </Group>
       <DatePicker.Popover>
@@ -46,7 +46,7 @@ export default function HeroDatePicker({ value, onChange, className, placeholder
             <Calendar.GridBody>
               {(date) => (
                 <Calendar.Cell date={date}>
-                  {({ formattedDate }) => <Calendar.CellIndicator>{formattedDate}</Calendar.CellIndicator>}
+                  {({ formattedDate }) => formattedDate}
                 </Calendar.Cell>
               )}
             </Calendar.GridBody>

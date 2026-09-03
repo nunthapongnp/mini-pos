@@ -4,15 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { toast } from 'sonner';
 import { Trash2, MapPin, Tag, FileText, Plus, X } from 'lucide-react';
+import PosSelect from '../components/layout/PosSelect';
 import { format, startOfDay, endOfDay, parseISO } from 'date-fns';
 import {
   Button,
   Card,
   CardContent,
   TextArea,
-  Select,
-  ListBox,
-  ListBoxItem,
   NumberField,
   Chip,
   Spinner,
@@ -162,22 +160,16 @@ export default function Expenses() {
               <h2 className="text-lg font-black text-[var(--pos-text)]">ประวัติรายจ่าย</h2>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Select.Root
-                  fullWidth={false}
+                <PosSelect
+                  value={filterBranch}
+                  onChange={setFilterBranch}
+                  placeholder="ทุกสาขา"
                   className="min-w-[130px]"
-                  selectedKey={filterBranch}
-                  onSelectionChange={(key) => setFilterBranch(String(key))}
-                >
-                  <Select.Trigger><Select.Value /></Select.Trigger>
-                  <Select.Popover>
-                    <ListBox>
-                      <ListBoxItem id="all">ทุกสาขา</ListBoxItem>
-                      {branches.map(b => (
-                        <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
-                      ))}
-                    </ListBox>
-                  </Select.Popover>
-                </Select.Root>
+                  options={[
+                    { value: 'all', label: 'ทุกสาขา' },
+                    ...branches.map(b => ({ value: b.branch_id, label: b.name }))
+                  ]}
+                />
 
                 <HeroDatePicker
                   value={filterDate}
@@ -272,7 +264,7 @@ export default function Expenses() {
         <ModalBackdrop />
         <ModalContainer placement="center">
           <ModalDialog>
-            <ModalHeader>
+            <ModalHeader className="d-flex flex-row justify-between">
               <ModalHeading>เพิ่มรายการใหม่</ModalHeading>
               <Button isIconOnly variant="ghost" size="sm" onPress={() => setIsFormOpen(false)}>
                 <X size={18} />
@@ -304,22 +296,14 @@ export default function Expenses() {
                         name="branch_id"
                         control={control}
                         render={({ field: { onChange, value } }) => (
-                          <Select.Root
-                            fullWidth
-                            className="pl-10"
-                            selectedKey={value || undefined}
-                            onSelectionChange={(key) => onChange(String(key))}
-                          >
-                            <Select.Trigger><Select.Value /></Select.Trigger>
-                            <Select.Popover>
-                              <ListBox>
-                                <ListBoxItem id="">เลือกสาขา</ListBoxItem>
-                                {branches.map(b => (
-                                  <ListBoxItem key={b.branch_id} id={b.branch_id}>{b.name}</ListBoxItem>
-                                ))}
-                              </ListBox>
-                            </Select.Popover>
-                          </Select.Root>
+                          <PosSelect
+                            value={value || ''}
+                            onChange={onChange}
+                            placeholder="เลือกสาขา"
+                            className="w-full"
+                            icon={<MapPin size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--pos-muted)]" />}
+                            options={branches.map(b => ({ value: b.branch_id, label: b.name }))}
+                          />
                         )}
                       />
                     </div>
@@ -336,21 +320,13 @@ export default function Expenses() {
                         name="category_type"
                         control={control}
                         render={({ field: { onChange, value } }) => (
-                          <Select.Root
-                            fullWidth
-                            className="pl-10"
-                            selectedKey={value || undefined}
-                            onSelectionChange={(key) => onChange(String(key))}
-                          >
-                            <Select.Trigger><Select.Value /></Select.Trigger>
-                            <Select.Popover>
-                              <ListBox>
-                                {CATEGORIES.map(cat => (
-                                  <ListBoxItem key={cat.value} id={cat.value}>{cat.label}</ListBoxItem>
-                                ))}
-                              </ListBox>
-                            </Select.Popover>
-                          </Select.Root>
+                          <PosSelect
+                            value={value || ''}
+                            onChange={onChange}
+                            className="w-full"
+                            icon={<Tag size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--pos-muted)]" />}
+                            options={CATEGORIES.map(cat => ({ value: cat.value, label: cat.label }))}
+                          />
                         )}
                       />
                     </div>

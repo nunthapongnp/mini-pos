@@ -135,7 +135,7 @@ export default function BranchManagement() {
         <ModalBackdrop />
         <ModalContainer placement="center">
           <ModalDialog>
-            <ModalHeader>
+            <ModalHeader className="d-flex flex-row justify-between">
               <ModalHeading>{editingItem ? 'แก้ไขสาขา' : 'เพิ่มสาขาใหม่'}</ModalHeading>
               <ModalCloseTrigger />
             </ModalHeader>
