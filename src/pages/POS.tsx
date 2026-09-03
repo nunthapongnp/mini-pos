@@ -76,13 +76,8 @@ export default function POS() {
   if (!isOpen) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-[#f3f4ef] p-6">
-        <div className="pos-card max-w-md p-8 text-center">
-          <div className="brand-mark mx-auto mb-5" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <h1 className="mb-2 text-2xl font-black text-[var(--pos-text)]">ร้านปิดอยู่</h1>
+        <div className="max-w-md p-8 text-center">
+          <h1 className="mb-2 text-2xl font-black text-[var(--pos-muted)]">ร้านปิดอยู่</h1>
           <p className="text-[var(--pos-muted)]">กรุณาเปิดร้านก่อนเริ่มทำการขาย</p>
         </div>
       </div>

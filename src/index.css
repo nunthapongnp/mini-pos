@@ -90,34 +90,6 @@ button {
     var(--pos-bg);
 }
 
-.brand-mark {
-  width: 34px;
-  height: 26px;
-  display: inline-grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: end;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--pos-yellow);
-  box-shadow: inset 0 -5px 0 rgba(5, 120, 113, 0.16);
-}
-
-.brand-mark span {
-  display: block;
-  height: 15px;
-  border-radius: 8px 8px 3px 3px;
-  background: var(--pos-teal);
-}
-
-.brand-mark span:nth-child(2) {
-  height: 21px;
-}
-
-.brand-mark span:nth-child(3) {
-  height: 12px;
-}
-
 .pos-card {
   background: var(--pos-panel);
   border: 1px solid rgba(229, 232, 222, 0.9);

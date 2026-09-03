@@ -35,12 +35,12 @@ export default function Orders() {
 
   useEffect(() => {
     if (!currentShift?.shift_id) return;
-    
+
     const unsubscribe = subscribeTransactions(currentShift.shift_id, (data) => {
       const txData = data as unknown as Transaction[];
       const sortedData = [...txData].sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
       setTransactions(sortedData);
-      
+
       const pendingCount = txData.filter(t => t.status === 'completed').length;
       if (pendingCount > prevCountRef.current) {
         try {
@@ -57,8 +57,8 @@ export default function Orders() {
   if (!currentShift) {
     return (
       <div className="flex h-full min-h-[500px] items-center justify-center bg-[#f3f4ef] p-6">
-        <div className="pos-card p-8 text-center">
-          <h2 className="text-2xl font-black text-[var(--pos-text)]">ร้านปิดอยู่</h2>
+        <div className="p-8 text-center">
+          <h2 className="text-2xl font-black text-[var(--pos-muted)]">ร้านปิดอยู่</h2>
           <p className="mt-2 text-[var(--pos-muted)]">เปิดร้านเพื่อดูออเดอร์ห้องครัว</p>
         </div>
       </div>

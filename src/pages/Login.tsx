@@ -78,12 +78,7 @@ export default function Login() {
       <Card variant="default" className="pos-card w-full max-w-md mx-auto overflow-hidden p-8">
         <CardContent className="p-8">
           <div className="text-center mb-8">
-            <div className="brand-mark mx-auto mb-4" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <h1 className="text-3xl font-black text-[var(--pos-teal)]">miniPOS</h1>
+            <img src="/favicon.png" alt="" className="mx-auto mb-4 h-[128px] w-auto" />
             <p className="mt-2 text-sm font-medium text-[var(--pos-muted)]">ระบบจัดการร้านค้า</p>
           </div>
 

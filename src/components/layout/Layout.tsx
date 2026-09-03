@@ -158,11 +158,7 @@ export default function Layout() {
         <div className="flex items-center justify-between border-b border-[var(--pos-border)] p-5">
           {!isCollapsed && (
             <div className="flex items-center gap-3">
-              <div className="brand-mark" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
+              <img src="/favicon.png" alt="" className="h-[34px] w-auto" />
               <span className="text-2xl font-black tracking-normal text-[var(--pos-teal)]">miniPOS</span>
               <div
                 className={`h-2.5 w-2.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-red-500'}`}

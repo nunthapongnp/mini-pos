@@ -202,7 +202,7 @@ export default function Expenses() {
                 </thead>
                 <tbody>
                   {loading ? (
-                    <tr><td colSpan={6} className="text-center py-8"><Spinner size="lg" /></td></tr>
+                    <tr><td colSpan={6} className="text-center py-8"><Spinner size="lg" color="current" /></td></tr>
                   ) : expenses.length > 0 ? (
                     expenses.map(exp => {
                       const branch = branches.find(b => b.branch_id === exp.branch_id);

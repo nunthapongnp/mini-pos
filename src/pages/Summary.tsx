@@ -25,7 +25,7 @@ export default function Summary() {
         setLoading(false);
         return;
       }
-      
+
       try {
         const data = await getTransactionsByShift(currentShift.shift_id);
         setTransactions(data as Transaction[]);
@@ -42,8 +42,8 @@ export default function Summary() {
   if (!currentShift) {
     return (
       <div className="flex h-full min-h-[500px] items-center justify-center bg-[#f3f4ef] p-6">
-        <div className="pos-card p-8 text-center">
-          <h2 className="text-2xl font-black text-[var(--pos-text)]">ไม่มีข้อมูลกะปัจจุบัน</h2>
+        <div className="p-8 text-center">
+          <h2 className="text-2xl font-black text-[var(--pos-muted)]">ร้านปิดอยู่</h2>
           <p className="mt-2 text-[var(--pos-muted)]">เปิดร้านเพื่อเริ่มบันทึกยอดขาย</p>
         </div>
       </div>
@@ -60,23 +60,23 @@ export default function Summary() {
 
   const startingCash = currentShift.starting_cash || 0;
   const validTx = transactions.filter(t => t.status !== 'cancelled');
-  
+
   const cashSales = validTx
     .filter(t => t.payment_method === 'cash')
     .reduce((sum, t) => sum + (t.net_total || 0), 0);
-    
+
   const transferSales = validTx
     .filter(t => t.payment_method === 'transfer')
     .reduce((sum, t) => sum + (t.net_total || 0), 0);
-    
+
   const totalDiscounts = validTx
     .reduce((sum, t) => sum + (t.discount || 0), 0);
-    
+
   const netSales = cashSales + transferSales;
   const billsCount = validTx.length;
-  
+
   const systemCalculatedCash = startingCash + cashSales;
-  
+
   const parsedActualCash = actualCash !== '' ? parseFloat(actualCash) : 0;
   const cashDifference = parsedActualCash - systemCalculatedCash;
   const ownerTransferAmount = Math.max(0, parsedActualCash - startingCash);
@@ -103,42 +103,42 @@ export default function Summary() {
         <h1 className="text-3xl font-black text-[var(--pos-text)]">Accounting</h1>
         <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">สรุปยอดขายและคำนวณเงินสดของกะปัจจุบัน</p>
       </header>
-      
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        <StatCard 
-          icon={Wallet} 
-          title="เงินทอนตั้งต้น" 
-          value={startingCash} 
+        <StatCard
+          icon={Wallet}
+          title="เงินทอนตั้งต้น"
+          value={startingCash}
           colorClass="bg-[#eef1eb] text-[var(--pos-muted)]"
         />
-        <StatCard 
-          icon={Banknote} 
-          title="ยอดขายเงินสด" 
-          value={cashSales} 
+        <StatCard
+          icon={Banknote}
+          title="ยอดขายเงินสด"
+          value={cashSales}
           colorClass="bg-[#e6f8ea] text-emerald-700"
         />
-        <StatCard 
-          icon={CreditCard} 
-          title="ยอดขายเงินโอน" 
-          value={transferSales} 
+        <StatCard
+          icon={CreditCard}
+          title="ยอดขายเงินโอน"
+          value={transferSales}
           colorClass="bg-[var(--pos-teal-soft)] text-[var(--pos-teal)]"
         />
-        <StatCard 
-          icon={TrendingDown} 
-          title="ส่วนลดรวม" 
-          value={totalDiscounts} 
+        <StatCard
+          icon={TrendingDown}
+          title="ส่วนลดรวม"
+          value={totalDiscounts}
           colorClass="bg-red-50 text-red-600"
         />
-        <StatCard 
-          icon={TrendingUp} 
-          title="ยอดขายรวม" 
-          value={netSales} 
+        <StatCard
+          icon={TrendingUp}
+          title="ยอดขายรวม"
+          value={netSales}
           colorClass="bg-[var(--pos-yellow-soft)] text-[#856000]"
         />
-        <StatCard 
-          icon={Receipt} 
-          title="จำนวนบิล" 
-          value={billsCount} 
+        <StatCard
+          icon={Receipt}
+          title="จำนวนบิล"
+          value={billsCount}
           colorClass="bg-[#eef1fb] text-[#4057a8]"
         />
       </div>
@@ -148,7 +148,7 @@ export default function Summary() {
           <Calculator className="mr-2" size={20} />
           คำนวณเงินสดลิ้นชัก
         </CardHeader>
-        
+
         <CardContent className="p-4 lg:p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-8">
             <div className="space-y-4 lg:space-y-6">
@@ -160,7 +160,7 @@ export default function Summary() {
                   ฿ {new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2 }).format(systemCalculatedCash)}
                 </div>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-default-700 mb-2">
                   กรอกจำนวนเงินสดที่นับได้จริง
