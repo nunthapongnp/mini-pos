@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -6,10 +6,12 @@ import { NumericFormat } from 'react-number-format';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import {
-  Plus, Edit, Trash2, Utensils, Image as ImageIcon,
-  LayoutGrid, List, GripVertical, ArrowUp, ArrowDown,
+  Plus, Edit, Trash2, Utensils, Image as ImageIcon, Upload,
+  LayoutGrid, List, GripVertical, ArrowUp, ArrowDown, X,
 } from 'lucide-react';
 import { getMenus, addMenu, updateMenu, deleteMenu, reorderMenus } from '../../lib/firestore';
+import { compressImage } from '../../lib/imageCompression';
+import { uploadMenuImage, deleteMenuImage } from '../../lib/menuImage';
 import type { MenuItem } from '../../types';
 import {
   Button, Card, CardContent, Chip, Input, Checkbox, TextArea,
@@ -25,6 +27,11 @@ export default function MenuManagement() {
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [pendingImage, setPendingImage] = useState<{ blob: Blob; previewUrl: string; filename: string } | null>(null);
+  const [isDragActive, setIsDragActive] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [useUrlInput, setUseUrlInput] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const menuSchema = z.object({
     name: z.string().min(1, t('menu.nameRequired')),
@@ -54,6 +61,8 @@ export default function MenuManagement() {
   }, []);
 
   const openModal = (menu: MenuItem | null = null) => {
+    setPendingImage(null);
+    setUseUrlInput(false);
     if (menu) {
       setEditingItem(menu);
       form.reset({
@@ -72,19 +81,84 @@ export default function MenuManagement() {
   };
 
   const onSubmit = async (data: z.infer<typeof menuSchema>) => {
+    const oldImageUrl = editingItem?.image_url || '';
+    let createdMenuId: string | null = null;
     try {
+      if (pendingImage && !editingItem) {
+        // New menu with a picked image: create the doc first (empty image),
+        // upload the blob keyed by its id, then patch in the URL. On any
+        // failure the new doc is rolled back below.
+        createdMenuId = await addMenu({ ...data, image_url: '' });
+      }
+
+      const menuId = editingItem?.menu_id ?? createdMenuId;
+      if (!menuId) throw new Error('missing menu id');
+
+      // Images resolved in order of precedence: picked file > URL/empty.
+      const imageUrl = pendingImage
+        ? await uploadMenuImage(menuId, pendingImage.blob)
+        : (data.image_url || '');
+
       if (editingItem) {
-        await updateMenu(editingItem.menu_id, data);
+        await updateMenu(menuId, { ...data, image_url: imageUrl });
         toast.success(t('menu.updated'));
+      } else if (createdMenuId) {
+        await updateMenu(menuId, { image_url: imageUrl });
+        toast.success(t('menu.added'));
       } else {
-        await addMenu(data);
+        await addMenu({ ...data, image_url: imageUrl });
         toast.success(t('menu.added'));
       }
+
+      // Replacing a previously stored image removes the old blob.
+      if (editingItem && pendingImage && oldImageUrl !== imageUrl) {
+        await deleteMenuImage(oldImageUrl);
+      }
+
       setIsModalOpen(false);
       fetchMenus();
-    } catch {
+    } catch (error) {
+      console.error('Save menu error:', error);
+      // Roll back a freshly created menu whose upload/save failed.
+      if (createdMenuId) {
+        await deleteMenu(createdMenuId).catch(() => {});
+      }
       toast.error(t('menu.saveError'));
+    } finally {
+      if (pendingImage) URL.revokeObjectURL(pendingImage.previewUrl);
+      setPendingImage(null);
     }
+  };
+
+  const handleFile = async (file: File | undefined | null) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error(t('menu.imageSelectError'));
+      return;
+    }
+    setIsCompressing(true);
+    try {
+      const { blob } = await compressImage(file);
+      const previewUrl = URL.createObjectURL(blob);
+      if (pendingImage) URL.revokeObjectURL(pendingImage.previewUrl);
+      setPendingImage({ blob, previewUrl, filename: file.name });
+    } catch {
+      toast.error(t('menu.imageSelectError'));
+    } finally {
+      setIsCompressing(false);
+    }
+  };
+
+  const handleImageDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragActive(false);
+    handleFile(e.dataTransfer.files?.[0]);
+  };
+
+  const clearPendingImage = () => {
+    if (pendingImage) URL.revokeObjectURL(pendingImage.previewUrl);
+    setPendingImage(null);
+    form.setValue('image_url', '');
   };
 
   const handleToggle = async (menu: MenuItem) => {
@@ -429,8 +503,67 @@ export default function MenuManagement() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('menu.imageUrlLabel')}</label>
-                  <Input {...form.register('image_url')} fullWidth placeholder="https://..." className="pos-input" />
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('menu.imageChooseLabel')}</label>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleFile(e.target.files?.[0])}
+                  />
+
+                  {pendingImage ? (
+                    <div className="relative overflow-hidden rounded-lg border border-[var(--pos-border)]">
+                      <img src={pendingImage.previewUrl} alt="" className="h-40 w-full object-cover" />
+                      <Button
+                        variant="ghost"
+                        isIconOnly
+                        onPress={clearPendingImage}
+                        aria-label={t('menu.imageRemove')}
+                        className="absolute right-2 top-2 min-h-8 min-w-8 rounded-lg bg-black/50 text-white"
+                      >
+                        <X size={16} />
+                      </Button>
+                      {isCompressing && (
+                        <span className="absolute bottom-0 left-0 right-0 bg-black/40 px-2 py-1 text-xs font-semibold text-white">
+                          {t('menu.imageCompressing')}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
+                      onDragLeave={() => setIsDragActive(false)}
+                      onDrop={handleImageDrop}
+                      onDragEnter={(e) => { e.preventDefault(); setIsDragActive(true); }}
+                      className={`flex w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-6 text-center transition ${
+                        isDragActive
+                          ? 'border-[var(--pos-teal)] bg-[var(--pos-teal-soft)]'
+                          : 'border-[var(--pos-border)] bg-[#f7f8f3] hover:border-[var(--pos-teal)]'
+                      }`}
+                    >
+                      <Upload size={22} className="text-[var(--pos-muted)]" />
+                      <span className="text-sm font-bold text-[var(--pos-text)]">{t('menu.imageDragDrop')}</span>
+                      <span className="text-xs text-[var(--pos-muted)]">{t('menu.imageChoose')}</span>
+                    </button>
+                  )}
+
+                  {!pendingImage && (
+                    <button
+                      type="button"
+                      onClick={() => setUseUrlInput((v) => !v)}
+                      className="mt-1.5 text-xs font-semibold text-[var(--pos-muted)] underline hover:text-[var(--pos-teal)]"
+                    >
+                      {t('menu.imageOrUseUrl')}
+                    </button>
+                  )}
+
+                  {useUrlInput && !pendingImage && (
+                    <Input {...form.register('image_url')} fullWidth placeholder="https://..." className="pos-input mt-2" />
+                  )}
                 </div>
 
                 <div>
