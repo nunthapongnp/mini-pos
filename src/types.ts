@@ -19,6 +19,8 @@ export interface MenuItem {
   image_url?: string;
   is_active: boolean;
   category?: string;
+  description?: string;
+  sort_order?: number;
 }
 
 export interface Branch {

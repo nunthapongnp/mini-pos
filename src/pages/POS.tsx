@@ -164,7 +164,7 @@ export default function POS() {
                       </span>
                     </div>
                     <p className="mt-3 line-clamp-2 min-h-10 text-sm text-[var(--pos-muted)]">
-                      {t('pos.addToOrder')}
+                      {menu.description || t('pos.addToOrder')}
                     </p>
                     <div className="mt-auto flex items-center justify-between pt-4">
                       <span className="text-xl font-black text-[var(--pos-teal)]">฿{menu.price.toLocaleString()}</span>

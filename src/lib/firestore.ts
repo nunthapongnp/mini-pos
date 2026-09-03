@@ -11,6 +11,7 @@ import {
   Timestamp,
   onSnapshot,
   deleteDoc,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -50,13 +51,20 @@ export const updateBranch = async (branchId: string, data: Partial<Branch>) => {
 };
 
 // ==================== Menus ====================
+const sortMenusByOrder = (menus: MenuItem[]): MenuItem[] =>
+  [...menus].sort((a, b) => (a.sort_order ?? Number.MAX_SAFE_INTEGER) - (b.sort_order ?? Number.MAX_SAFE_INTEGER));
+
 export const getMenus = async (): Promise<MenuItem[]> => {
   const snap = await getDocs(collection(db, 'menus'));
-  return snap.docs.map((d) => ({ menu_id: d.id, ...d.data() }) as MenuItem);
+  return sortMenusByOrder(snap.docs.map((d) => ({ menu_id: d.id, ...d.data() }) as MenuItem));
 };
 
 export const addMenu = async (data: Partial<MenuItem>): Promise<string> => {
-  const ref = await addDoc(collection(db, 'menus'), data);
+  const menus = await getMenus();
+  const nextOrder = menus.length > 0
+    ? Math.max(...menus.map((m) => m.sort_order ?? 0)) + 1
+    : 0;
+  const ref = await addDoc(collection(db, 'menus'), { ...data, sort_order: nextOrder });
   return ref.id;
 };
 
@@ -66,6 +74,15 @@ export const updateMenu = async (menuId: string, data: Partial<MenuItem>) => {
 
 export const deleteMenu = async (menuId: string) => {
   await deleteDoc(doc(db, 'menus', menuId));
+};
+
+export const reorderMenus = async (orderedIds: string[]) => {
+  const batch = writeBatch(db);
+  orderedIds.forEach((id, index) => {
+    const ref = doc(db, 'menus', id);
+    batch.update(ref, { sort_order: index });
+  });
+  await batch.commit();
 };
 
 // ==================== Shifts ====================
