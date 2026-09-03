@@ -240,109 +240,111 @@ export default function Checkout() {
           </div>
         </section>
 
-        <section className="flex h-full flex-col bg-white p-3 lg:p-4 md:p-5 lg:border-l lg:border-[var(--pos-border)]">
-          <div className="mb-3 text-center">
-            <div className="text-xs font-semibold text-[var(--pos-muted)]">{t('checkout.amountReceived')}</div>
-            <div className="mt-1 text-4xl font-black tracking-normal text-[var(--pos-text)]">
+        <section className="flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-3 lg:border-l lg:border-[var(--pos-border)] lg:p-4">
+          <div className="flex flex-col items-center justify-center rounded-lg bg-[#f7f8f3] px-4 py-3">
+            <span className="text-xs font-semibold text-[var(--pos-muted)]">{t('checkout.amountReceived')}</span>
+            <span className="mt-0.5 text-4xl font-black tracking-normal text-[var(--pos-text)] sm:text-5xl">
               ฿{inputValue || '0'}
+            </span>
+          </div>
+
+          <div className="grid min-h-0 flex-1 grid-cols-12 gap-1.5 sm:gap-2">
+            <div className="col-span-12 grid grid-cols-5 gap-1.5 sm:gap-2">
+              {[20, 50, 100, 500, 1000].map((amt) => (
+                <Button
+                  key={amt}
+                  variant="secondary"
+                  onPress={() => handleQuickAmount(amt)}
+                  className="pos-btn-soft h-full w-full text-xs font-bold sm:text-sm"
+                >
+                  ฿{amt}
+                </Button>
+              ))}
             </div>
-          </div>
 
-          <div className="grid grid-cols-4 gap-2">
-            {[20, 50, 100, 500, 1000].map((amt) => (
+            <div className="col-span-3 grid grid-rows-2 gap-1.5 sm:gap-2">
               <Button
-                key={amt}
                 variant="secondary"
-                onPress={() => handleQuickAmount(amt)}
-                className="pos-btn-soft min-h-9 text-xs"
+                onPress={handleApplyDiscount}
+                className="h-full w-full rounded-lg bg-[#fff4dc] text-xs font-bold text-[#8a5f00] sm:text-sm"
               >
-                ฿{amt}
+                {t('checkout.useAsDiscount')}
               </Button>
-            ))}
-          </div>
-
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <Button
-              variant="secondary"
-              onPress={handleApplyDiscount}
-              className="min-h-9 rounded-lg bg-[#fff4dc] text-xs font-bold text-[#8a5f00]"
-            >
-              {t('checkout.useAsDiscount')}
-            </Button>
-            <Button
-              variant="secondary"
-              onPress={handleFullAmount}
-              className="min-h-9 rounded-lg bg-[var(--pos-teal-soft)] text-xs font-bold text-[var(--pos-teal-dark)]"
-            >
-              {t('checkout.fullAmount')}
-            </Button>
-          </div>
-
-          <div className="mt-3 grid flex-1 grid-cols-3 grid-rows-4 gap-2">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
               <Button
-                key={num}
-                variant="ghost"
-                onPress={() => handleNumpadClick(num)}
-                className="w-full rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+                variant="secondary"
+                onPress={handleFullAmount}
+                className="h-full w-full rounded-lg bg-[var(--pos-teal-soft)] text-xs font-bold text-[var(--pos-teal-dark)] sm:text-sm"
               >
-                {num}
+                {t('checkout.fullAmount')}
               </Button>
-            ))}
-            <Button
-              variant="ghost"
-              onPress={() => handleNumpadClick('.')}
-              className="w-full rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
-            >
-              .
-            </Button>
-            <Button
-              variant="ghost"
-              onPress={() => handleNumpadClick('0')}
-              className="w-full rounded-lg text-2xl font-medium text-[var(--pos-text)] hover:bg-[#f7f8f3]"
-            >
-              0
-            </Button>
-            <Button
-              variant="ghost"
-              onPress={() => handleNumpadClick('back')}
-              className="w-full rounded-lg text-[var(--pos-text)] hover:bg-[#f7f8f3]"
-              aria-label={t('checkout.deleteLastDigit')}
-            >
-              <Delete size={22} />
-            </Button>
-          </div>
+            </div>
 
-          {cashInsufficient && (
-            <p className="mb-2 text-center text-xs font-semibold text-red-600">
-              {t('checkout.insufficientCash', { received: receivedAmount.toLocaleString(), total: netTotal.toLocaleString() })}
-            </p>
-          )}
+            <div className="col-span-9 grid min-h-0 grid-cols-3 grid-rows-4 gap-1.5 sm:gap-2">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
+                <Button
+                  key={num}
+                  variant="ghost"
+                  onPress={() => handleNumpadClick(num)}
+                  className="h-full w-full rounded-lg text-2xl font-bold text-[var(--pos-text)] hover:bg-[#f7f8f3] sm:text-3xl"
+                >
+                  {num}
+                </Button>
+              ))}
+              <Button
+                variant="ghost"
+                onPress={() => handleNumpadClick('.')}
+                className="h-full w-full rounded-lg text-2xl font-bold text-[var(--pos-text)] hover:bg-[#f7f8f3] sm:text-3xl"
+              >
+                .
+              </Button>
+              <Button
+                variant="ghost"
+                onPress={() => handleNumpadClick('0')}
+                className="h-full w-full rounded-lg text-2xl font-bold text-[var(--pos-text)] hover:bg-[#f7f8f3] sm:text-3xl"
+              >
+                0
+              </Button>
+              <Button
+                variant="ghost"
+                onPress={() => handleNumpadClick('back')}
+                className="h-full w-full rounded-lg text-[var(--pos-text)] hover:bg-[#f7f8f3]"
+                aria-label={t('checkout.deleteLastDigit')}
+              >
+                <Delete size={24} />
+              </Button>
+            </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <Button
-              variant="secondary"
-              onPress={() => handleNumpadClick('C')}
-              className="min-h-11 w-full rounded-lg bg-[#f7eeee] font-bold text-red-600"
-            >
-              {t('checkout.clear')}
-            </Button>
-            <Button
-              variant="primary"
-              onPress={() => handlePayment('cash')}
-              isDisabled={isProcessing || cashInsufficient}
-              className="pos-btn-primary min-h-11 w-full text-sm disabled:opacity-50"
-            >
-              <Banknote size={16} /> {t('checkout.cash')}
-            </Button>
-            <Button
-              variant="primary"
-              onPress={() => handlePayment('transfer')}
-              isDisabled={isProcessing}
-              className="pos-btn-primary min-h-11 w-full text-sm"
-            >
-              <QrCode size={16} /> {t('checkout.transfer')}
-            </Button>
+            {cashInsufficient && (
+              <p className="col-span-12 flex items-center justify-center text-center text-xs font-semibold text-red-600">
+                {t('checkout.insufficientCash', { received: receivedAmount.toLocaleString(), total: netTotal.toLocaleString() })}
+              </p>
+            )}
+
+            <div className="col-span-12 grid grid-cols-3 gap-1.5 sm:gap-2">
+              <Button
+                variant="secondary"
+                onPress={() => handleNumpadClick('C')}
+                className="h-full w-full rounded-lg bg-[#f7eeee] font-bold text-red-600"
+              >
+                {t('checkout.clear')}
+              </Button>
+              <Button
+                variant="primary"
+                onPress={() => handlePayment('cash')}
+                isDisabled={isProcessing || cashInsufficient}
+                className="pos-btn-primary h-full w-full rounded-lg disabled:opacity-50"
+              >
+                <Banknote size={20} /> {t('checkout.cash')}
+              </Button>
+              <Button
+                variant="primary"
+                onPress={() => handlePayment('transfer')}
+                isDisabled={isProcessing}
+                className="pos-btn-primary h-full w-full rounded-lg"
+              >
+                <QrCode size={20} /> {t('checkout.transfer')}
+              </Button>
+            </div>
           </div>
         </section>
       </div>
