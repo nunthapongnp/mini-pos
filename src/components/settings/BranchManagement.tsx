@@ -5,8 +5,10 @@ import * as z from 'zod';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Plus, Edit, Store, Trash2 } from 'lucide-react';
+import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { getBranches, addBranch, updateBranch, deleteBranch } from '../../lib/firestore';
 import type { Branch } from '../../types';
+import { auth } from '../../lib/firebase';
 import { useAuthStore } from '../../stores';
 import {
   Button, Chip, Input,
@@ -21,6 +23,11 @@ export default function BranchManagement() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Branch | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [branchToDelete, setBranchToDelete] = useState<Branch | null>(null);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const branchSchema = z.object({
     name: z.string().min(1, t('branch.nameRequired')),
@@ -77,15 +84,42 @@ export default function BranchManagement() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm(t('branch.confirmDelete'))) {
-      try {
-        await deleteBranch(id);
-        toast.success(t('branch.deleted'));
-        fetchBranches();
-      } catch {
-        toast.error(t('branch.deleteError'));
+  const openDeleteModal = (branch: Branch) => {
+    setBranchToDelete(branch);
+    setDeletePassword('');
+    setDeleteError('');
+    setIsDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!branchToDelete) return;
+    const currentUser = auth.currentUser;
+    if (!currentUser?.email) {
+      setDeleteError(t('branch.deleteReauthError'));
+      return;
+    }
+    if (!deletePassword) {
+      setDeleteError(t('branch.passwordRequired'));
+      return;
+    }
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      const credential = EmailAuthProvider.credential(currentUser.email, deletePassword);
+      await reauthenticateWithCredential(currentUser, credential);
+      await deleteBranch(branchToDelete.branch_id);
+      setIsDeleteModalOpen(false);
+      setBranchToDelete(null);
+      toast.success(t('branch.deleted'));
+      fetchBranches();
+    } catch (err: any) {
+      if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+        setDeleteError(t('branch.invalidPassword'));
+      } else {
+        setDeleteError(t('branch.deleteError'));
       }
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -137,7 +171,7 @@ export default function BranchManagement() {
                     </Button>
                     {isAdmin && (
                       <Button
-                        onPress={() => handleDelete(branch.branch_id)}
+                        onPress={() => openDeleteModal(branch)}
                         variant="ghost"
                         isIconOnly
                         size="sm"
@@ -207,6 +241,44 @@ export default function BranchManagement() {
                 </Button>
               </ModalFooter>
             </form>
+          </ModalDialog>
+        </ModalContainer>
+      </Modal>
+
+      <Modal isOpen={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
+        <ModalBackdrop />
+        <ModalContainer placement="center">
+          <ModalDialog>
+            <ModalHeader className="d-flex flex-row justify-between">
+              <ModalHeading>{t('branch.deleteTitle')}</ModalHeading>
+              <ModalCloseTrigger />
+            </ModalHeader>
+            <ModalBody className="space-y-4">
+              <p className="text-[var(--pos-muted)]">
+                {t('branch.confirmDelete')}
+                {branchToDelete ? ` "${branchToDelete.name}"` : ''}
+              </p>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('branch.passwordLabel')}</label>
+                <Input
+                  type="password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  fullWidth
+                  className="pos-input"
+                  placeholder={t('branch.passwordPlaceholder')}
+                />
+                {deleteError && <p className="text-red-500 text-xs mt-1">{deleteError}</p>}
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <Button type="button" variant="secondary" onPress={() => setIsDeleteModalOpen(false)} isDisabled={isDeleting}>
+                {t('branch.cancel')}
+              </Button>
+              <Button type="button" variant="danger" onPress={() => confirmDelete()} isDisabled={isDeleting} isLoading={isDeleting}>
+                {isDeleting ? t('common.saving') : t('branch.delete')}
+              </Button>
+            </ModalFooter>
           </ModalDialog>
         </ModalContainer>
       </Modal>

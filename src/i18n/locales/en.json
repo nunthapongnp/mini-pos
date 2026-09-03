@@ -305,9 +305,15 @@
     "phonePlaceholder": "08X-XXX-XXXX or ID card number",
     "cancel": "Cancel",
     "delete": "Delete",
-    "confirmDelete": "Are you sure you want to delete this branch?",
+    "confirmDelete": "Are you sure you want to delete this branch? This will permanently remove all transactions, shifts, and expenses for this branch.",
     "deleted": "Branch deleted successfully",
-    "deleteError": "Cannot delete branch"
+    "deleteError": "Cannot delete branch",
+    "deleteTitle": "Confirm Delete Branch",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password to confirm",
+    "passwordRequired": "Please enter your password",
+    "invalidPassword": "Incorrect password",
+    "deleteReauthError": "Unable to re-authenticate. Please try again."
   },
   "menu": {
     "nameRequired": "Please enter menu name",
