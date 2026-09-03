@@ -23,6 +23,10 @@ import type {
   Transaction,
   UserProfile,
 } from '../types';
+import {
+  shouldAutoCloseShift,
+  computeShiftClosingCash,
+} from './shiftAutoClose';
 
 // ==================== Users ====================
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
@@ -145,11 +149,62 @@ export const openShift = async ({
 };
 
 export const closeShift = async (shiftId: string, data: object = {}) => {
+  await closeShiftAt(shiftId, Timestamp.now(), data);
+};
+
+/** Close a shift at an explicit timestamp (used for auto-close at midnight). */
+const closeShiftAt = async (
+  shiftId: string,
+  closedAt: Timestamp | Date,
+  data: object = {},
+) => {
   await updateDoc(doc(db, 'shifts', shiftId), {
     status: 'closed',
-    closed_at: Timestamp.now(),
+    closed_at:
+      closedAt instanceof Date ? Timestamp.fromDate(closedAt) : closedAt,
     ...data,
   });
+};
+
+const toDate = (value: Date | Timestamp | null | undefined): Date | null =>
+  value == null
+    ? null
+    : value instanceof Date
+      ? value
+      : 'toDate' in value && typeof value.toDate === 'function'
+        ? value.toDate()
+        : null;
+
+/**
+ * If the given active shift has crossed midnight, close it at that midnight
+ * with the cash/transfer totals from its transactions up to midnight, and
+ * mark it `auto_closed`. Returns true when a close happened.
+ */
+export const autoCloseStaleShift = async (shift: Shift): Promise<boolean> => {
+  const openedAt = toDate(shift.opened_at);
+  if (!openedAt) return false;
+
+  const { shouldAutoClose, closedAt } = shouldAutoCloseShift(
+    openedAt,
+    new Date(),
+  );
+  if (!shouldAutoClose) return false;
+
+  const txs = await getTransactionsByShift(shift.shift_id);
+  const upToMidnight = txs.filter((tx) => {
+    const ts = toDate(tx.timestamp);
+    return ts ? ts.getTime() <= closedAt.getTime() : true;
+  });
+  const { system_calculated_cash, total_transfer } =
+    computeShiftClosingCash(upToMidnight);
+
+  await closeShiftAt(shift.shift_id, closedAt, {
+    auto_closed: true,
+    system_calculated_cash,
+    total_transfer,
+    actual_cash: 0,
+  });
+  return true;
 };
 
 export const subscribeShift = (branchId: string, callback: (shift: Shift | null) => void): Unsubscribe => {

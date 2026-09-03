@@ -72,6 +72,7 @@
     "storeOpenFailed": "Failed to open store",
     "storeClosed": "Store closed successfully",
     "storeCloseFailed": "Failed to close store",
+    "shiftAutoClosed": "The previous shift was left open and has been auto-closed at midnight.",
     "openStore": "Open Store",
     "closeStore": "Close Store",
     "confirmOpenStore": "Confirm Open Store",
