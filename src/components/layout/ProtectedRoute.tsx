@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuthStore } from '../stores';
+import { useAuthStore } from '../../stores';
 
 export default function ProtectedRoute({ children, allowedRoles }) {
   const { user, userProfile, loading } = useAuthStore();

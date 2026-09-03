@@ -7,16 +7,16 @@ import {
 } from 'lucide-react';
 import { NumericFormat } from 'react-number-format';
 import { signOut } from 'firebase/auth';
-import { auth } from '../lib/firebase';
-import { openShift as openShiftDB, closeShift as closeShiftDB, getActiveShift } from '../lib/firestore';
-import { useAuthStore, useOnlineStore, useShiftStore } from '../stores';
+import { auth } from '../../lib/firebase';
+import { openShift as openShiftDB, closeShift as closeShiftDB, getActiveShift } from '../../lib/firestore';
+import { useAuthStore, useOnlineStore, useShiftStore } from '../../stores';
 import { toast } from 'sonner';
 import {
   Button, Modal, ModalBackdrop,
   ModalContainer, ModalDialog, ModalHeader, ModalHeading,
   ModalBody, ModalFooter,
 } from '@heroui/react';
-import type { Role } from '../types';
+import type { Role } from '../../types';
 
 interface MenuItemDef {
   path: string;

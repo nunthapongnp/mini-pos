@@ -238,7 +238,7 @@ button {
 
 .table-like td,
 .table-like th {
-  padding: 10px 0;
+  padding: 10px 10px;
   border-bottom: 1px solid #eceee8;
 }
 

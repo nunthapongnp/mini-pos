@@ -6,8 +6,8 @@ import { auth } from './lib/firebase';
 import { getUserProfile } from './lib/firestore';
 import { useAuthStore } from './stores';
 import useOnlineStatus from './hooks/useOnlineStatus';
-import Layout from './components/Layout';
-import ProtectedRoute from './components/ProtectedRoute';
+import Layout from './components/layout/Layout';
+import ProtectedRoute from './components/layout/ProtectedRoute';
 import Login from './pages/Login';
 import POS from './pages/POS';
 import Checkout from './pages/Checkout';
@@ -51,7 +51,7 @@ function App() {
       <Toaster position="top-right" richColors />
       <Routes>
         <Route path="/login" element={<Login />} />
-        
+
         <Route element={
           <ProtectedRoute allowedRoles={['admin', 'owner', 'employee']}>
             <Layout />

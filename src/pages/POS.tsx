@@ -153,11 +153,11 @@ export default function POS() {
                         <ImageIcon size={34} />
                       </div>
                     )}
-                    {index % 5 === 0 && (
+                    {/*{index % 5 === 0 && (
                       <span className="absolute right-3 top-3 rounded-full bg-[#4d5bd7] px-3 py-1 text-xs font-bold text-white">
                         Popular
                       </span>
-                    )}
+                    )}*/}
                   </div>
                   <div className="flex flex-1 flex-col p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -207,7 +207,7 @@ export default function POS() {
             <div className="space-y-3">
               {items.map((item) => (
                 <div key={item.menu_id} className="pos-card-flat flex gap-3 p-3">
-                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#e7ebe3]">
+                  {/*<div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#e7ebe3]">
                     {item.image_url ? (
                       <img src={item.image_url} alt={item.name} className="h-full w-full object-cover" />
                     ) : (
@@ -215,7 +215,7 @@ export default function POS() {
                         <ImageIcon size={20} />
                       </div>
                     )}
-                  </div>
+                  </div>*/}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">

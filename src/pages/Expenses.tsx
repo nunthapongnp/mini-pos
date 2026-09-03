@@ -25,7 +25,7 @@ import {
   ModalBody,
   ModalFooter
 } from '@heroui/react';
-import HeroDatePicker from '../components/HeroDatePicker';
+import HeroDatePicker from '../components/layout/HeroDatePicker';
 import type { Branch, Expense } from '../types';
 import { getBranches, getExpensesByBranch, addExpense, deleteExpense } from '../lib/firestore';
 
@@ -58,7 +58,7 @@ export default function Expenses() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(false);
-  
+
   // Filters
   const [filterBranch, setFilterBranch] = useState('all');
   const [filterDate, setFilterDate] = useState(format(new Date(), 'yyyy-MM-dd'));
@@ -91,8 +91,8 @@ export default function Expenses() {
     setLoading(true);
     try {
       let allExpenses: Expense[] = [];
-      const branchIds = filterBranch === 'all' 
-        ? branches.map(b => b.branch_id) 
+      const branchIds = filterBranch === 'all'
+        ? branches.map(b => b.branch_id)
         : [filterBranch];
 
       const start = filterDate ? startOfDay(parseISO(filterDate)) : startOfDay(new Date(2000,0,1));
@@ -160,7 +160,7 @@ export default function Expenses() {
           <CardContent className="p-0">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
               <h2 className="text-lg font-black text-[var(--pos-text)]">ประวัติรายจ่าย</h2>
-              
+
               <div className="flex flex-wrap items-center gap-2">
                 <Select.Root
                   fullWidth={false}
@@ -186,7 +186,7 @@ export default function Expenses() {
                   placeholder="เลือกวันที่"
                 />
                 {filterDate && (
-                  <button 
+                  <button
                     onClick={() => setFilterDate('')}
                     className="text-sm font-bold text-[var(--pos-muted)] hover:text-[var(--pos-teal)]"
                   >
@@ -365,7 +365,7 @@ export default function Expenses() {
                       render={({ field: { onChange, value } }) => (
                         <NumberField.Root
                           value={value ? Number(value) : undefined}
-                          onValueChange={onChange}
+                          onChange={onChange}
                           minValue={0}
                           fullWidth
                         >
