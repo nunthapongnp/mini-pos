@@ -179,7 +179,12 @@
     "cashShort": "Cash shortage",
     "cashOver": "Cash overage",
     "amountToTransfer": "Amount to transfer to owner",
-    "transferSubtitle": "(Actual cash counted - starting change)"
+    "transferSubtitle": "(Actual cash counted - starting change)",
+    "closeShift": "Close",
+    "confirmCloseShift": "Confirm Close",
+    "closeShiftMessage": "Are you sure you want to close ? The shift will be summarized and closed.",
+    "confirmClose": "Confirm Close",
+    "closeError": "Failed to close"
   },
   "dashboard": {
     "cannotFetchBranches": "Cannot fetch branch data",

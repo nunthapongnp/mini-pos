@@ -179,7 +179,12 @@
     "cashShort": "เงินสดขาด",
     "cashOver": "เงินสดเกิน",
     "amountToTransfer": "ยอดที่ต้องโอนให้เจ้าของ",
-    "transferSubtitle": "(เงินสดที่นับได้จริง - เงินทอนตั้งต้น)"
+    "transferSubtitle": "(เงินสดที่นับได้จริง - เงินทอนตั้งต้น)",
+    "closeShift": "ปิดร้าน",
+    "confirmCloseShift": "ยืนยันการปิดร้าน",
+    "closeShiftMessage": "คุณแน่ใจหรือไม่ว่าต้องการปิดร้านนี้? ร้านจะถูกสรุปและปิด",
+    "confirmClose": "ยืนยันการปิด",
+    "closeError": "ไม่สามารถปิดร้านได้"
   },
   "dashboard": {
     "cannotFetchBranches": "ไม่สามารถดึงข้อมูลสาขาได้",

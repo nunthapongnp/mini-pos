@@ -1,10 +1,16 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { NumericFormat } from 'react-number-format';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { useShiftStore } from '../stores';
-import { getTransactionsByShift } from '../lib/firestore';
-import { Wallet, Banknote, CreditCard, Receipt, TrendingDown, TrendingUp, Calculator, type LucideIcon } from 'lucide-react';
-import { Card, CardContent, CardHeader, Separator } from '@heroui/react';
+import { getTransactionsByShift, closeShift as closeShiftDB } from '../lib/firestore';
+import { Wallet, Banknote, CreditCard, Receipt, TrendingDown, TrendingUp, Calculator, X, Power, type LucideIcon } from 'lucide-react';
+import {
+  Button,
+  Card, CardContent, CardHeader, Separator,
+  Modal, ModalBackdrop, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalBody, ModalFooter,
+} from '@heroui/react';
 
 interface Transaction {
   tx_id: string;
@@ -16,10 +22,12 @@ interface Transaction {
 
 export default function Summary() {
   const { t } = useTranslation();
-  const { currentShift } = useShiftStore();
+  const navigate = useNavigate();
+  const { currentShift, clearShift } = useShiftStore();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [actualCash, setActualCash] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [showCloseModal, setShowCloseModal] = useState<boolean>(false);
 
   useEffect(() => {
     const fetchTransactions = async () => {
@@ -40,6 +48,20 @@ export default function Summary() {
 
     fetchTransactions();
   }, [currentShift]);
+
+  const handleCloseShift = async () => {
+    try {
+      if (currentShift?.shift_id) {
+        await closeShiftDB(currentShift.shift_id);
+      }
+      clearShift();
+      setShowCloseModal(false);
+      toast.success(t('summary.storeClosed'));
+      navigate('/summary');
+    } catch (err) {
+      toast.error(t('summary.closeError'));
+    }
+  };
 
   if (!currentShift) {
     return (
@@ -100,10 +122,20 @@ export default function Summary() {
   );
 
   return (
+    <>
     <div className="min-h-full overflow-y-auto bg-[#f3f4ef] p-5 pb-10 lg:p-8">
-      <header className="mb-6">
-        <h1 className="text-3xl font-black text-[var(--pos-text)]">{t('summary.title')}</h1>
-        <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">{t('summary.subtitle')}</p>
+      <header className="mb-6 flex items-start justify-between">
+        <div>
+          <h1 className="text-3xl font-black text-[var(--pos-text)]">{t('summary.title')}</h1>
+          <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">{t('summary.subtitle')}</p>
+        </div>
+        <Button
+          variant="danger"
+          className="min-h-11 text-white"
+          onPress={() => setShowCloseModal(true)}
+        >
+          <Power size={16} /> {t('summary.closeShift')}
+        </Button>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
@@ -212,5 +244,33 @@ export default function Summary() {
         </CardContent>
       </Card>
     </div>
+
+      {showCloseModal && (
+      <Modal isOpen onOpenChange={setShowCloseModal}>
+        <ModalBackdrop />
+        <ModalContainer placement="center">
+          <ModalDialog>
+            <ModalHeader className="d-flex flex-row justify-between">
+              <ModalHeading>{t('summary.confirmCloseShift')}</ModalHeading>
+              <Button isIconOnly variant="ghost" size="sm" onPress={() => setShowCloseModal(false)}>
+                <X size={18} />
+              </Button>
+            </ModalHeader>
+            <ModalBody>
+              <p className="text-gray-600">{t('summary.closeShiftMessage')}</p>
+            </ModalBody>
+            <ModalFooter>
+              <Button variant="secondary" onPress={() => setShowCloseModal(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button variant="danger" className="text-white" onPress={handleCloseShift}>
+                {t('summary.confirmClose')}
+              </Button>
+            </ModalFooter>
+          </ModalDialog>
+        </ModalContainer>
+      </Modal>
+      )}
+    </>
   );
 }
