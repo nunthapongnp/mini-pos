@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useShiftStore, useCartStore } from '../stores';
 import { getMenus } from '../lib/firestore';
 import { ChevronRight, ImageIcon, Minus, Plus, Search, Trash2 } from 'lucide-react';
@@ -9,6 +10,7 @@ import type { MenuItem, CartItem } from '../types';
 const FALLBACK_CATEGORY = 'Uncategorized';
 
 export default function POS() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const isOpen = useShiftStore((state) => state.isOpen);
   const { items, addItem, removeItem, updateQty, clearCart, getSubtotal } = useCartStore();
@@ -41,10 +43,10 @@ export default function POS() {
     }, {});
 
     return [
-      { id: 'all', label: 'All Menu', count: menus.length },
+      { id: 'all', label: t('pos.allMenu'), count: menus.length },
       ...Object.entries(counts).map(([label, count]) => ({ id: label, label, count })),
     ];
-  }, [menus]);
+  }, [menus, t]);
 
   const filteredMenus = useMemo(() => {
     return menus.filter((menu) => {
@@ -77,8 +79,8 @@ export default function POS() {
     return (
       <div className="flex h-full w-full items-center justify-center bg-[#f3f4ef] p-6">
         <div className="max-w-md p-8 text-center">
-          <h1 className="mb-2 text-2xl font-black text-[var(--pos-muted)]">ร้านปิดอยู่</h1>
-          <p className="text-[var(--pos-muted)]">กรุณาเปิดร้านก่อนเริ่มทำการขาย</p>
+          <h1 className="mb-2 text-2xl font-black text-[var(--pos-muted)]">{t('pos.storeClosed')}</h1>
+          <p className="text-[var(--pos-muted)]">{t('pos.openStoreToSell')}</p>
         </div>
       </div>
     );
@@ -90,15 +92,15 @@ export default function POS() {
         <header className="flex flex-col gap-2 border-b border-[var(--pos-border)] bg-[#f3f4ef]/90 p-3 lg:gap-3 lg:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-[var(--pos-muted)]">Choose Menu</p>
-              <h2 className="text-2xl font-black text-[var(--pos-text)]">เมนูอาหาร</h2>
-              <p className="text-sm font-medium text-[var(--pos-muted)]">{filteredMenus.length} available dishes</p>
+              <p className="text-sm font-semibold text-[var(--pos-muted)]">{t('pos.chooseMenu')}</p>
+              <h2 className="text-2xl font-black text-[var(--pos-text)]">{t('pos.foodMenu')}</h2>
+              <p className="text-sm font-medium text-[var(--pos-muted)]">{t('pos.availableDishes', { count: filteredMenus.length })}</p>
             </div>
             <div className="relative w-full sm:max-w-sm">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--pos-muted)]" />
               <Input
                 type="search"
-                placeholder="Search a dishes"
+                placeholder={t('pos.searchDishes')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 fullWidth
@@ -158,11 +160,11 @@ export default function POS() {
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="line-clamp-2 text-lg font-black leading-tight text-[var(--pos-text)]">{menu.name}</h3>
                       <span className="rounded-lg bg-[var(--pos-teal-soft)] px-2.5 py-1 text-xs font-bold text-[var(--pos-teal-dark)]">
-                        {menu.category || 'Menu'}
+                        {menu.category || t('pos.menu')}
                       </span>
                     </div>
                     <p className="mt-3 line-clamp-2 min-h-10 text-sm text-[var(--pos-muted)]">
-                      เพิ่มเมนูนี้เข้าสู่ออเดอร์ปัจจุบัน
+                      {t('pos.addToOrder')}
                     </p>
                     <div className="mt-auto flex items-center justify-between pt-4">
                       <span className="text-xl font-black text-[var(--pos-teal)]">฿{menu.price.toLocaleString()}</span>
@@ -173,7 +175,7 @@ export default function POS() {
 
               {filteredMenus.length === 0 && !isLoading && (
                 <div className="pos-card-flat col-span-full py-16 text-center text-[var(--pos-muted)]">
-                  ไม่พบเมนูที่ค้นหา
+                  {t('pos.noMenuFound')}
                 </div>
               )}
             </div>
@@ -185,8 +187,8 @@ export default function POS() {
         <div className="border-b border-[var(--pos-border)] p-3 lg:p-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-[var(--pos-muted)]">Order Detail</p>
-              <h2 className="text-xl font-black text-[var(--pos-text)]">ออเดอร์ปัจจุบัน</h2>
+              <p className="text-xs font-semibold text-[var(--pos-muted)]">{t('pos.orderDetail')}</p>
+              <h2 className="text-xl font-black text-[var(--pos-text)]">{t('pos.currentOrder')}</h2>
             </div>
             <span className="queue-badge">{totalItems || 0}</span>
           </div>
@@ -195,8 +197,8 @@ export default function POS() {
         <div className="min-h-[180px] flex-1 overflow-y-auto p-3 lg:min-h-[260px] lg:p-5">
           {items.length === 0 ? (
             <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-lg border border-dashed border-[var(--pos-border)] bg-[#f7f8f3] text-center text-[var(--pos-muted)]">
-              <p className="font-bold text-[var(--pos-text)]">ยังไม่มีสินค้า</p>
-              <p className="mt-1 text-xs">เลือกเมนูจากรายการด้านซ้าย</p>
+              <p className="font-bold text-[var(--pos-text)]">{t('pos.noItems')}</p>
+              <p className="mt-1 text-xs">{t('pos.selectMenuLeft')}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -223,7 +225,7 @@ export default function POS() {
                         isIconOnly
                         onPress={() => removeItem(item.menu_id)}
                         className="min-h-8 min-w-8 rounded-lg text-red-500"
-                        aria-label="ลบสินค้า"
+                        aria-label={t('pos.removeItem')}
                       >
                         <Trash2 size={16} />
                       </Button>
@@ -237,7 +239,7 @@ export default function POS() {
                           isIconOnly
                           onPress={() => updateQty(item.menu_id, item.qty - 1)}
                           className="min-h-8 min-w-8 rounded-md bg-white text-[var(--pos-teal)]"
-                          aria-label="ลดจำนวน"
+                          aria-label={t('pos.decreaseQty')}
                         >
                           <Minus size={15} />
                         </Button>
@@ -248,7 +250,7 @@ export default function POS() {
                           isIconOnly
                           onPress={() => updateQty(item.menu_id, item.qty + 1)}
                           className="min-h-8 min-w-8 rounded-md bg-white text-[var(--pos-teal)]"
-                          aria-label="เพิ่มจำนวน"
+                          aria-label={t('pos.increaseQty')}
                         >
                           <Plus size={15} />
                         </Button>
@@ -265,11 +267,11 @@ export default function POS() {
         <div className="border-t border-[var(--pos-border)] bg-[#f7f8f3] p-3 lg:p-5">
           <div className="mb-4 space-y-2">
             <div className="flex items-center justify-between text-sm font-semibold text-[var(--pos-muted)]">
-              <span>Items ({totalItems})</span>
+              <span>{t('common.items')} ({totalItems})</span>
               <span>฿{subtotal.toLocaleString()}</span>
             </div>
             <div className="flex items-center justify-between border-t border-[var(--pos-border)] pt-3">
-              <span className="text-lg font-black text-[var(--pos-text)]">Total</span>
+              <span className="text-lg font-black text-[var(--pos-text)]">{t('common.total')}</span>
               <span className="text-2xl font-black text-[var(--pos-text)]">฿{subtotal.toLocaleString()}</span>
             </div>
           </div>
@@ -281,7 +283,7 @@ export default function POS() {
               isDisabled={items.length === 0}
               className="pos-btn-soft min-h-10 lg:min-h-12"
             >
-              ล้าง
+              {t('pos.clear')}
             </Button>
             <Button
               variant="primary"
@@ -289,7 +291,7 @@ export default function POS() {
               isDisabled={items.length === 0}
               className="pos-btn-primary min-h-10 lg:min-h-12"
             >
-              Checkout <ChevronRight size={18} />
+              {t('pos.checkout')} <ChevronRight size={18} />
             </Button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface Option {
   value: string;
@@ -16,6 +17,7 @@ interface PosSelectProps {
 }
 
 export default function PosSelect({ options, value, onChange, placeholder, className, icon }: PosSelectProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -37,7 +39,7 @@ export default function PosSelect({ options, value, onChange, placeholder, class
         className={`pos-input flex w-full items-center justify-between px-3 text-left ${icon ? 'pl-10' : ''}`}
       >
         <span className={`truncate ${selected ? 'text-[var(--pos-text)]' : 'text-[var(--pos-muted)]'}`}>
-          {selected?.label ?? placeholder ?? 'เลือก'}
+          {selected?.label ?? placeholder ?? t('common.select')}
         </span>
         <ChevronDown
           size={16}

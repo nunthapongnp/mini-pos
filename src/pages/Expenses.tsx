@@ -3,6 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Trash2, MapPin, Tag, FileText, Plus, X } from 'lucide-react';
 import PosSelect from '../components/layout/PosSelect';
 import { format, startOfDay, endOfDay, parseISO } from 'date-fns';
@@ -27,24 +28,20 @@ import HeroDatePicker from '../components/layout/HeroDatePicker';
 import type { Branch, Expense } from '../types';
 import { getBranches, getExpensesByBranch, addExpense, deleteExpense } from '../lib/firestore';
 
-const expenseSchema = z.object({
-  expense_date: z.string().min(1, 'กรุณาเลือกวันที่'),
-  category_type: z.string().min(1, 'กรุณาเลือกหมวดหมู่'),
-  amount: z.coerce
-    .number({ message: 'กรุณาระบุจำนวนเงินให้ถูกต้อง' })
-    .positive('จำนวนเงินต้องมากกว่า 0'),
-  note: z.string().optional(),
-  branch_id: z.string().min(1, 'กรุณาเลือกสาขา'),
-});
+type FormInput = z.input<ReturnType<typeof buildExpenseSchema>>;
+type FormValues = z.output<ReturnType<typeof buildExpenseSchema>>;
 
-type FormInput = z.input<typeof expenseSchema>;
-type FormValues = z.output<typeof expenseSchema>;
-
-const CATEGORIES = [
-  { value: 'fixed', label: 'รายจ่ายถาวร' },
-  { value: 'recurring', label: 'รายจ่ายหมุนเวียน' },
-  { value: 'people', label: 'รายจ่ายเกี่ยวกับคน' }
-];
+function buildExpenseSchema(t: (k: string) => string) {
+  return z.object({
+    expense_date: z.string().min(1, t('expenses.selectDate')),
+    category_type: z.string().min(1, t('expenses.selectCategory')),
+    amount: z.coerce
+      .number({ message: t('expenses.invalidAmount') })
+      .positive(t('expenses.amountPositive')),
+    note: z.string().optional(),
+    branch_id: z.string().min(1, t('expenses.selectBranch')),
+  });
+}
 
 const CATEGORY_COLORS: Record<string, 'danger' | 'warning' | 'accent' | 'default'> = {
   fixed: 'danger',
@@ -53,6 +50,7 @@ const CATEGORY_COLORS: Record<string, 'danger' | 'warning' | 'accent' | 'default
 };
 
 export default function Expenses() {
+  const { t } = useTranslation();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(false);
@@ -61,6 +59,14 @@ export default function Expenses() {
   const [filterBranch, setFilterBranch] = useState('all');
   const [filterDate, setFilterDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [isFormOpen, setIsFormOpen] = useState(false);
+
+  const CATEGORIES = [
+    { value: 'fixed', label: t('expenses.categoryFixed') },
+    { value: 'recurring', label: t('expenses.categoryRecurring') },
+    { value: 'people', label: t('expenses.categoryPeople') }
+  ];
+
+  const expenseSchema = buildExpenseSchema(t);
 
   const { control, register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(expenseSchema),
@@ -79,11 +85,11 @@ export default function Expenses() {
         const data = await getBranches();
         setBranches(data || []);
       } catch (error) {
-        toast.error('ไม่สามารถดึงข้อมูลสาขาได้');
+        toast.error(t('expenses.cannotFetchBranches'));
       }
     };
     fetchBranches();
-  }, []);
+  }, [t]);
 
   const fetchExpenses = async () => {
     setLoading(true);
@@ -104,7 +110,7 @@ export default function Expenses() {
 
       setExpenses(allExpenses);
     } catch (error) {
-      toast.error('ไม่สามารถดึงข้อมูลรายจ่ายได้');
+      toast.error(t('expenses.cannotFetchExpenses'));
     } finally {
       setLoading(false);
     }
@@ -122,23 +128,23 @@ export default function Expenses() {
         ...data,
         expense_date: parseISO(data.expense_date)
       });
-      toast.success('บันทึกรายจ่ายสำเร็จ');
+      toast.success(t('expenses.saved'));
       reset({ ...data, amount: '', note: '' });
       setIsFormOpen(false);
       fetchExpenses();
     } catch (error) {
-      toast.error('เกิดข้อผิดพลาดในการบันทึกรายจ่าย');
+      toast.error(t('expenses.saveError'));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('คุณต้องการลบรายจ่ายนี้ใช่หรือไม่?')) {
+    if (window.confirm(t('expenses.confirmDelete'))) {
       try {
         await deleteExpense(id);
-        toast.success('ลบรายจ่ายสำเร็จ');
+        toast.success(t('expenses.deleted'));
         setExpenses(prev => prev.filter(e => e.expense_id !== id));
       } catch (error) {
-        toast.error('ไม่สามารถลบรายจ่ายได้');
+        toast.error(t('expenses.deleteError'));
       }
     }
   };
@@ -148,8 +154,8 @@ export default function Expenses() {
   return (
     <div className="min-h-full space-y-6 bg-[#f3f4ef] p-5 lg:p-8">
       <header>
-        <h1 className="text-3xl font-black text-[var(--pos-text)]">Expenses</h1>
-        <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">บันทึกและติดตามรายจ่ายของแต่ละสาขา</p>
+        <h1 className="text-3xl font-black text-[var(--pos-text)]">{t('expenses.title')}</h1>
+        <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">{t('expenses.subtitle')}</p>
       </header>
 
       <div className="flex flex-col gap-6">
@@ -157,16 +163,16 @@ export default function Expenses() {
         <Card className="pos-card-flat p-5">
           <CardContent className="p-0">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
-              <h2 className="text-lg font-black text-[var(--pos-text)]">ประวัติรายจ่าย</h2>
+              <h2 className="text-lg font-black text-[var(--pos-text)]">{t('expenses.history')}</h2>
 
               <div className="flex flex-wrap items-center gap-2">
                 <PosSelect
                   value={filterBranch}
                   onChange={setFilterBranch}
-                  placeholder="ทุกสาขา"
+                  placeholder={t('expenses.allBranches')}
                   className="min-w-[130px]"
                   options={[
-                    { value: 'all', label: 'ทุกสาขา' },
+                    { value: 'all', label: t('expenses.allBranches') },
                     ...branches.map(b => ({ value: b.branch_id, label: b.name }))
                   ]}
                 />
@@ -175,14 +181,14 @@ export default function Expenses() {
                   value={filterDate}
                   onChange={setFilterDate}
                   className="min-w-[140px]"
-                  placeholder="เลือกวันที่"
+                  placeholder={t('expenses.selectDateFilter')}
                 />
                 {filterDate && (
                   <button
                     onClick={() => setFilterDate('')}
                     className="text-sm font-bold text-[var(--pos-muted)] hover:text-[var(--pos-teal)]"
                   >
-                    ล้าง
+                    {t('expenses.clear')}
                   </button>
                 )}
               </div>
@@ -192,12 +198,12 @@ export default function Expenses() {
               <table className="table-like text-left">
                 <thead>
                   <tr>
-                    <th className="px-4">วันที่</th>
-                    <th className="px-4">สาขา</th>
-                    <th className="px-4">หมวดหมู่</th>
-                    <th className="px-4">รายละเอียด</th>
-                    <th className="px-4 text-right">จำนวนเงิน</th>
-                    <th className="px-4 text-center">จัดการ</th>
+                    <th className="px-4">{t('common.date')}</th>
+                    <th className="px-4">{t('common.branch')}</th>
+                    <th className="px-4">{t('common.category')}</th>
+                    <th className="px-4">{t('common.details')}</th>
+                    <th className="px-4 text-right">{t('common.amount')}</th>
+                    <th className="px-4 text-center">{t('common.manage')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -212,7 +218,7 @@ export default function Expenses() {
                             {exp.expense_date && 'toDate' in exp.expense_date ? format(exp.expense_date.toDate(), 'dd/MM/yyyy') : '-'}
                           </td>
                           <td className="px-4 text-sm font-bold text-[var(--pos-text)]">
-                            {branch ? branch.name : 'ไม่ทราบ'}
+                            {branch ? branch.name : t('expenses.unknown')}
                           </td>
                           <td className="px-4">
                             <Chip color={CATEGORY_COLORS[exp.category_type] ?? 'default'} variant="soft" size="sm">
@@ -232,7 +238,7 @@ export default function Expenses() {
                               size="sm"
                               onPress={() => handleDelete(exp.expense_id)}
                               className="text-red-400 hover:text-red-600"
-                              aria-label="ลบ"
+                              aria-label={t('common.delete')}
                             >
                               <Trash2 size={18} />
                             </Button>
@@ -241,7 +247,7 @@ export default function Expenses() {
                       );
                     })
                   ) : (
-                    <tr><td colSpan={6} className="text-center py-8 text-gray-400">ไม่พบข้อมูลรายจ่าย</td></tr>
+                    <tr><td colSpan={6} className="text-center py-8 text-gray-400">{t('expenses.noData')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -253,7 +259,7 @@ export default function Expenses() {
       {/* Floating action button to add an expense */}
       <Button
         onPress={() => setIsFormOpen(true)}
-        aria-label="เพิ่มรายจ่าย"
+        aria-label={t('expenses.addExpense')}
         className="fixed bottom-6 right-6 z-40 h-14 w-14 rounded-full bg-[var(--pos-teal)] p-0 text-white shadow-lg transition hover:bg-[var(--pos-teal-dark)]"
       >
         <Plus size={28} />
@@ -265,7 +271,7 @@ export default function Expenses() {
         <ModalContainer placement="center">
           <ModalDialog>
             <ModalHeader className="d-flex flex-row justify-between">
-              <ModalHeading>เพิ่มรายการใหม่</ModalHeading>
+              <ModalHeading>{t('expenses.addNew')}</ModalHeading>
               <Button isIconOnly variant="ghost" size="sm" onPress={() => setIsFormOpen(false)}>
                 <X size={18} />
               </Button>
@@ -275,19 +281,19 @@ export default function Expenses() {
               <ModalBody>
                 <div className="space-y-4">
                   <div>
-                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">วันที่</label>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('common.date')}</label>
                     <Controller
                       name="expense_date"
                       control={control}
                       render={({ field: { onChange, value } }) => (
-                        <HeroDatePicker value={value} onChange={onChange} placeholder="เลือกวันที่" />
+                        <HeroDatePicker value={value} onChange={onChange} placeholder={t('expenses.selectDateFilter')} />
                       )}
                     />
                     {errors.expense_date && <p className="text-red-500 text-xs mt-1">{errors.expense_date.message}</p>}
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">สาขา</label>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('common.branch')}</label>
                     <div className="relative">
                       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-[var(--pos-muted)]">
                         <MapPin size={16} />
@@ -299,7 +305,7 @@ export default function Expenses() {
                           <PosSelect
                             value={value || ''}
                             onChange={onChange}
-                            placeholder="เลือกสาขา"
+                            placeholder={t('expenses.selectBranch')}
                             className="w-full"
                             icon={<MapPin size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--pos-muted)]" />}
                             options={branches.map(b => ({ value: b.branch_id, label: b.name }))}
@@ -311,7 +317,7 @@ export default function Expenses() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">หมวดหมู่</label>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('common.category')}</label>
                     <div className="relative">
                       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3 text-[var(--pos-muted)]">
                         <Tag size={16} />
@@ -334,7 +340,7 @@ export default function Expenses() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">จำนวนเงิน (บาท)</label>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('expenses.amountLabel')}</label>
                     <Controller
                       name="amount"
                       control={control}
@@ -346,9 +352,9 @@ export default function Expenses() {
                           fullWidth
                         >
                           <NumberField.Group className="pos-input">
-                            <NumberField.DecrementButton aria-label="ลด">−</NumberField.DecrementButton>
+                            <NumberField.DecrementButton aria-label={t('expenses.decrease')}>−</NumberField.DecrementButton>
                             <NumberField.Input className="text-right" placeholder="0.00" />
-                            <NumberField.IncrementButton aria-label="เพิ่ม">+</NumberField.IncrementButton>
+                            <NumberField.IncrementButton aria-label={t('expenses.increase')}>+</NumberField.IncrementButton>
                           </NumberField.Group>
                         </NumberField.Root>
                       )}
@@ -357,7 +363,7 @@ export default function Expenses() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">หมายเหตุ (ถ้ามี)</label>
+                    <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('expenses.note')}</label>
                     <div className="relative">
                       <div className="absolute left-3 top-3 z-10 text-[var(--pos-muted)]">
                         <FileText size={16} />
@@ -366,7 +372,7 @@ export default function Expenses() {
                         {...register('note')}
                         rows={3}
                         className="pos-input resize-none pl-10"
-                        placeholder="รายละเอียดเพิ่มเติม..."
+                        placeholder={t('expenses.detailsPlaceholder')}
                         fullWidth
                       />
                     </div>
@@ -376,7 +382,7 @@ export default function Expenses() {
 
               <ModalFooter>
                 <Button variant="secondary" onPress={() => setIsFormOpen(false)}>
-                  ยกเลิก
+                  {t('common.cancel')}
                 </Button>
                 <Button
                   type="submit"
@@ -384,7 +390,7 @@ export default function Expenses() {
                   className="pos-btn-teal"
                   isDisabled={isSubmitting}
                 >
-                  {isSubmitting ? 'กำลังบันทึก...' : 'บันทึกรายจ่าย'}
+                  {isSubmitting ? t('common.saving') : t('expenses.saveExpense')}
                 </Button>
               </ModalFooter>
             </form>

@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { NumericFormat } from 'react-number-format';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Plus, Edit, Trash2, Utensils, Image as ImageIcon } from 'lucide-react';
 import { getMenus, addMenu, updateMenu, deleteMenu } from '../../lib/firestore';
 import type { MenuItem } from '../../types';
@@ -13,18 +14,19 @@ import {
   ModalCloseTrigger, ModalBody, ModalFooter
 } from '@heroui/react';
 
-const menuSchema = z.object({
-  name: z.string().min(1, 'กรุณาระบุชื่อเมนู'),
-  price: z.coerce.number({ message: 'กรุณาระบุราคา' }).positive({ message: 'ราคาต้องมากกว่า 0' }),
-  category: z.string().optional(),
-  image_url: z.string().optional(),
-  is_active: z.boolean().default(true)
-});
-
 export default function MenuManagement() {
+  const { t } = useTranslation();
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+
+  const menuSchema = z.object({
+    name: z.string().min(1, t('menu.nameRequired')),
+    price: z.coerce.number({ message: t('menu.priceRequired') }).positive({ message: t('menu.pricePositive') }),
+    category: z.string().optional(),
+    image_url: z.string().optional(),
+    is_active: z.boolean().default(true)
+  });
 
   const form = useForm({
     resolver: zodResolver(menuSchema),
@@ -36,7 +38,7 @@ export default function MenuManagement() {
       const data = await getMenus();
       setMenus(data || []);
     } catch {
-      toast.error('ไม่สามารถดึงข้อมูลเมนูได้');
+      toast.error(t('menu.cannotFetch'));
     }
   };
 
@@ -65,15 +67,15 @@ export default function MenuManagement() {
     try {
       if (editingItem) {
         await updateMenu(editingItem.menu_id, data);
-        toast.success('อัพเดทเมนูสำเร็จ');
+        toast.success(t('menu.updated'));
       } else {
         await addMenu(data);
-        toast.success('เพิ่มเมนูสำเร็จ');
+        toast.success(t('menu.added'));
       }
       setIsModalOpen(false);
       fetchMenus();
     } catch {
-      toast.error('เกิดข้อผิดพลาดในการบันทึกเมนู');
+      toast.error(t('menu.saveError'));
     }
   };
 
@@ -82,18 +84,18 @@ export default function MenuManagement() {
       await updateMenu(menu.menu_id, { is_active: !menu.is_active });
       fetchMenus();
     } catch {
-      toast.error('ไม่สามารถเปลี่ยนสถานะได้');
+      toast.error(t('menu.toggleError'));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('คุณต้องการลบเมนูนี้ใช่หรือไม่?')) {
+    if (window.confirm(t('menu.confirmDelete'))) {
       try {
         await deleteMenu(id);
-        toast.success('ลบเมนูสำเร็จ');
+        toast.success(t('menu.deleted'));
         fetchMenus();
       } catch {
-        toast.error('ไม่สามารถลบเมนูได้');
+        toast.error(t('menu.deleteError'));
       }
     }
   };
@@ -103,7 +105,7 @@ export default function MenuManagement() {
       <section>
         <div className="flex justify-between items-center mb-4">
           <h2 className="flex items-center gap-2 text-lg font-black text-[var(--pos-text)]">
-            <Utensils size={20} /> จัดการเมนู
+            <Utensils size={20} /> {t('menu.title')}
           </h2>
           <Button
             onPress={() => openModal()}
@@ -111,7 +113,7 @@ export default function MenuManagement() {
             size="md"
             className="pos-btn-primary min-h-10"
           >
-            <Plus size={16} /> เพิ่มเมนู
+            <Plus size={16} /> {t('menu.addMenu')}
           </Button>
         </div>
 
@@ -130,7 +132,7 @@ export default function MenuManagement() {
                 )}
                 {menu.is_active === false && (
                   <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                    <Chip color="danger" size="sm">ปิดใช้งาน</Chip>
+                    <Chip color="danger" size="sm">{t('menu.inactive')}</Chip>
                   </div>
                 )}
               </div>
@@ -146,7 +148,7 @@ export default function MenuManagement() {
                     size="sm"
                     className={menu.is_active !== false ? 'font-bold text-[var(--pos-teal)]' : 'font-bold text-[var(--pos-muted)]'}
                   >
-                    {menu.is_active !== false ? 'กำลังใช้งาน' : 'ปิดใช้งาน'}
+                    {menu.is_active !== false ? t('menu.active') : t('menu.inactive')}
                   </Button>
                   <div className="flex gap-1">
                     <Button
@@ -154,7 +156,7 @@ export default function MenuManagement() {
                       variant="ghost"
                       isIconOnly
                       size="sm"
-                      aria-label="แก้ไข"
+                      aria-label={t('menu.edit')}
                     >
                       <Edit size={16} />
                     </Button>
@@ -163,7 +165,7 @@ export default function MenuManagement() {
                       variant="ghost"
                       isIconOnly
                       size="sm"
-                      aria-label="ลบ"
+                      aria-label={t('menu.delete')}
                       className="text-[var(--pos-muted)] hover:text-red-600"
                     >
                       <Trash2 size={16} />
@@ -181,19 +183,19 @@ export default function MenuManagement() {
         <ModalContainer placement="center">
           <ModalDialog>
             <ModalHeader className="d-flex flex-row justify-between">
-              <ModalHeading>{editingItem ? 'แก้ไขเมนู' : 'เพิ่มเมนูใหม่'}</ModalHeading>
+              <ModalHeading>{editingItem ? t('menu.editTitle') : t('menu.addTitle')}</ModalHeading>
               <ModalCloseTrigger />
             </ModalHeader>
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <ModalBody className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">ชื่อเมนู</label>
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('menu.nameLabel')}</label>
                   <Input {...form.register('name')} fullWidth className="pos-input" />
                   {form.formState.errors.name && <p className="text-red-500 text-xs mt-1">{form.formState.errors.name.message}</p>}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">ราคา (บาท)</label>
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('menu.priceLabel')}</label>
                   <Controller
                     name="price"
                     control={form.control}
@@ -209,13 +211,13 @@ export default function MenuManagement() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">URL รูปภาพ (ตัวเลือก)</label>
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('menu.imageUrlLabel')}</label>
                   <Input {...form.register('image_url')} fullWidth placeholder="https://..." className="pos-input" />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">หมวดหมู่ (ตัวเลือก)</label>
-                  <Input {...form.register('category')} fullWidth placeholder="เช่น อาหารจานเดียว, เครื่องดื่ม" className="pos-input" />
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('menu.categoryLabel')}</label>
+                  <Input {...form.register('category')} fullWidth placeholder={t('menu.categoryPlaceholder')} className="pos-input" />
                 </div>
 
                 <div className="flex items-center gap-2 pt-2">
@@ -223,17 +225,17 @@ export default function MenuManagement() {
                     name="is_active"
                     control={form.control}
                     render={({ field: { value, onChange } }) => (
-                      <Checkbox isSelected={!!value} onChange={onChange}>เปิดใช้งานทันที</Checkbox>
+                      <Checkbox isSelected={!!value} onChange={onChange}>{t('menu.enableImmediately')}</Checkbox>
                     )}
                   />
                 </div>
               </ModalBody>
               <ModalFooter>
                 <Button type="button" variant="secondary" onPress={() => setIsModalOpen(false)}>
-                  ยกเลิก
+                  {t('menu.cancel')}
                 </Button>
                 <Button type="submit" variant="primary" className="pos-btn-primary" isDisabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? 'กำลังบันทึก...' : 'บันทึก'}
+                  {form.formState.isSubmitting ? t('common.saving') : t('common.save')}
                 </Button>
               </ModalFooter>
             </form>

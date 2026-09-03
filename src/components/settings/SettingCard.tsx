@@ -1,5 +1,6 @@
 import { Chip } from '@heroui/react';
 import type { LucideIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface SettingCardProps {
   icon: LucideIcon;
@@ -11,6 +12,7 @@ interface SettingCardProps {
 }
 
 export default function SettingCard({ icon: Icon, color, label, desc, disabled, onClick }: SettingCardProps) {
+  const { t } = useTranslation();
   return (
     <button
       onClick={onClick}
@@ -27,7 +29,7 @@ export default function SettingCard({ icon: Icon, color, label, desc, disabled, 
         <p className="mt-1 text-xs text-[var(--pos-muted)]">{desc}</p>
       </div>
       {disabled && (
-        <Chip color="default" variant="soft" size="sm">เร็วๆ นี้</Chip>
+        <Chip color="default" variant="soft" size="sm">{t('setting.comingSoon')}</Chip>
       )}
     </button>
   );

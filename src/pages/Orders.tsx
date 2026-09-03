@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
+import { useTranslation } from 'react-i18next';
 import { Check, Clock, RotateCcw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { useShiftStore } from '../stores';
@@ -27,6 +28,7 @@ interface Transaction {
 type OrderTab = 'all' | 'pending' | 'served';
 
 export default function Orders() {
+  const { t } = useTranslation();
   const { currentShift } = useShiftStore();
   const [activeTab, setActiveTab] = useState<OrderTab>('pending');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -58,8 +60,8 @@ export default function Orders() {
     return (
       <div className="flex h-full min-h-[500px] items-center justify-center bg-[#f3f4ef] p-6">
         <div className="p-8 text-center">
-          <h2 className="text-2xl font-black text-[var(--pos-muted)]">ร้านปิดอยู่</h2>
-          <p className="mt-2 text-[var(--pos-muted)]">เปิดร้านเพื่อดูออเดอร์ห้องครัว</p>
+          <h2 className="text-2xl font-black text-[var(--pos-muted)]">{t('orders.storeClosed')}</h2>
+          <p className="mt-2 text-[var(--pos-muted)]">{t('orders.openStoreToView')}</p>
         </div>
       </div>
     );
@@ -90,29 +92,29 @@ export default function Orders() {
     );
     try {
       await updateTransaction(txId, { status: newStatus });
-      toast.success(newStatus === 'served' ? 'เสิร์ฟอาหารแล้ว' : 'ย้อนกลับสถานะสำเร็จ');
+      toast.success(newStatus === 'served' ? t('orders.served') : t('orders.statusReverted'));
     } catch (error) {
       if (prevStatus) {
         setTransactions((prev) =>
           prev.map((t) => (t.tx_id === txId ? { ...t, status: prevStatus } : t))
         );
       }
-      toast.error('เกิดข้อผิดพลาดในการอัปเดตสถานะ');
+      toast.error(t('orders.statusUpdateError'));
     }
   };
 
   const tabs: { id: OrderTab; label: string; count: number }[] = [
-    { id: 'all', label: 'All', count: pendingOrders.length + servedOrders.length },
-    { id: 'pending', label: 'On Process', count: pendingOrders.length },
-    { id: 'served', label: 'Completed', count: servedOrders.length },
+    { id: 'all', label: t('orders.tabAll'), count: pendingOrders.length + servedOrders.length },
+    { id: 'pending', label: t('orders.tabPending'), count: pendingOrders.length },
+    { id: 'served', label: t('orders.tabCompleted'), count: servedOrders.length },
   ];
 
   return (
     <div className="min-h-full bg-[#f3f4ef] p-5 lg:p-8">
       <header className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-3xl font-black text-[var(--pos-text)]">Orders</h1>
-          <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">จัดการออเดอร์ห้องครัวตามสถานะล่าสุด</p>
+          <h1 className="text-3xl font-black text-[var(--pos-text)]">{t('orders.title')}</h1>
+          <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">{t('orders.subtitle')}</p>
         </div>
         <p className="text-sm font-bold text-[var(--pos-text)]">{format(new Date(), 'EEEE, dd MMMM yyyy')}</p>
       </header>
@@ -139,7 +141,7 @@ export default function Orders() {
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--pos-muted)]" />
           <Input
             type="search"
-            placeholder="Search a name, order, or item"
+            placeholder={t('orders.search')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             fullWidth
@@ -151,13 +153,13 @@ export default function Orders() {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
         {visibleOrders.length === 0 ? (
           <div className="pos-card-flat col-span-full py-16 text-center text-[var(--pos-muted)]">
-            ไม่มีออเดอร์ในสถานะนี้
+            {t('orders.noOrders')}
           </div>
         ) : (
           visibleOrders.map((order, index) => {
             const isPending = order.status === 'completed';
             const statusClass = isPending ? 'status-progress' : 'status-completed';
-            const statusText = isPending ? 'In Progress' : 'Completed';
+            const statusText = isPending ? t('orders.inProgress') : t('orders.completed');
             const queueTone = index % 4 === 2 ? 'is-yellow' : '';
 
             return (
@@ -166,8 +168,8 @@ export default function Orders() {
                   <div className="flex min-w-0 gap-3">
                     <div className={`queue-badge ${queueTone}`}>{order.queue_number || '-'}</div>
                     <div className="min-w-0">
-                      <h2 className="truncate text-lg font-black text-[var(--pos-text)]">{order.queue_number ? `Queue ${order.queue_number}` : 'Order'}</h2>
-                      <p className="mt-1 text-xs font-bold text-[var(--pos-muted)]">Order #{order.tx_id.slice(0, 6)} / {order.payment_method === 'cash' ? 'Cash' : 'Transfer'}</p>
+                      <h2 className="truncate text-lg font-black text-[var(--pos-text)]">{order.queue_number ? t('orders.queue', { number: order.queue_number }) : t('orders.order')}</h2>
+                      <p className="mt-1 text-xs font-bold text-[var(--pos-muted)]">{t('orders.orderNumber', { id: order.tx_id.slice(0, 6), method: order.payment_method === 'cash' ? t('orders.cash') : t('orders.transfer') })}</p>
                     </div>
                   </div>
                   <div className="text-right">
@@ -175,7 +177,7 @@ export default function Orders() {
                       {isPending ? <Clock size={13} /> : <Check size={13} />} {statusText}
                     </span>
                     <p className="mt-2 text-xs font-medium text-[var(--pos-muted)]">
-                      {isPending ? 'Cooking now' : 'Served'}
+                      {isPending ? t('orders.cookingNow') : t('orders.servedLabel')}
                     </p>
                   </div>
                 </div>
@@ -188,9 +190,9 @@ export default function Orders() {
                 <table className="table-like flex-1 text-sm">
                   <thead>
                     <tr>
-                      <th className="text-left">Items</th>
-                      <th className="w-14 text-right">Qty</th>
-                      <th className="w-20 text-right">Price</th>
+                      <th className="text-left">{t('common.items')}</th>
+                      <th className="w-14 text-right">{t('common.qty')}</th>
+                      <th className="w-20 text-right">{t('common.price')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -207,12 +209,12 @@ export default function Orders() {
                 </table>
 
                 {(order.items?.length || 0) > 4 && (
-                  <p className="mt-2 text-center text-sm font-bold text-[var(--pos-muted)]">+{(order.items?.length || 0) - 4} more</p>
+                  <p className="mt-2 text-center text-sm font-bold text-[var(--pos-muted)]">{t('common.more', { count: (order.items?.length || 0) - 4 })}</p>
                 )}
 
                 <div className="mt-auto border-t border-[var(--pos-border)] pt-4">
                   <div className="mb-4 flex items-center justify-between">
-                    <span className="font-black text-[var(--pos-text)]">Total</span>
+                    <span className="font-black text-[var(--pos-text)]">{t('common.total')}</span>
                     <span className="text-xl font-black text-[var(--pos-text)]">฿{(order.net_total || 0).toLocaleString()}</span>
                   </div>
                   {isPending ? (
@@ -222,7 +224,7 @@ export default function Orders() {
                       onPress={() => handleUpdateStatus(order.tx_id, 'served')}
                     >
                       <Check size={18} />
-                      เสิร์ฟแล้ว
+                      {t('orders.servedButton')}
                     </Button>
                   ) : (
                     <Button
@@ -231,7 +233,7 @@ export default function Orders() {
                       onPress={() => handleUpdateStatus(order.tx_id, 'completed')}
                     >
                       <RotateCcw size={18} />
-                      ย้อนกลับ
+                      {t('orders.revert')}
                     </Button>
                   )}
                 </div>

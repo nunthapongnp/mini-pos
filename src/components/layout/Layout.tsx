@@ -3,10 +3,11 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, ShoppingCart,
   ClipboardList, PieChart, DollarSign, Settings,
-  LogOut, Store
+  LogOut, Store, Languages
 } from 'lucide-react';
 import { NumericFormat } from 'react-number-format';
 import { signOut } from 'firebase/auth';
+import { useTranslation } from 'react-i18next';
 import { auth } from '../../lib/firebase';
 import { openShift as openShiftDB, closeShift as closeShiftDB, getActiveShift } from '../../lib/firestore';
 import { useAuthStore, useOnlineStore, useShiftStore } from '../../stores';
@@ -16,25 +17,27 @@ import {
   ModalContainer, ModalDialog, ModalHeader, ModalHeading,
   ModalBody, ModalFooter,
 } from '@heroui/react';
+import { LANGUAGES } from '../../i18n';
 import type { Role } from '../../types';
 
 interface MenuItemDef {
   path: string;
-  label: string;
+  labelKey: string;
   icon: typeof ShoppingCart;
   roles: Role[];
 }
 
 const MENU_ITEMS: MenuItemDef[] = [
-  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'owner'] },
-  { path: '/pos', label: 'Menu', icon: ShoppingCart, roles: ['admin', 'employee'] },
-  { path: '/orders', label: 'Orders', icon: ClipboardList, roles: ['admin', 'employee'] },
-  { path: '/summary', label: 'Accounting', icon: PieChart, roles: ['admin', 'employee'] },
-  { path: '/expenses', label: 'Expenses', icon: DollarSign, roles: ['admin', 'owner'] },
-  { path: '/setting', label: 'Settings', icon: Settings, roles: ['admin', 'owner'] },
+  { path: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, roles: ['admin', 'owner'] },
+  { path: '/pos', labelKey: 'nav.menu', icon: ShoppingCart, roles: ['admin', 'employee'] },
+  { path: '/orders', labelKey: 'nav.orders', icon: ClipboardList, roles: ['admin', 'employee'] },
+  { path: '/summary', labelKey: 'nav.accounting', icon: PieChart, roles: ['admin', 'employee'] },
+  { path: '/expenses', labelKey: 'nav.expenses', icon: DollarSign, roles: ['admin', 'owner'] },
+  { path: '/setting', labelKey: 'nav.settings', icon: Settings, roles: ['admin', 'owner'] },
 ];
 
 export default function Layout() {
+  const { t, i18n } = useTranslation();
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     const stored = typeof window !== 'undefined' ? window.localStorage.getItem('sidebar-collapsed') : null;
     return stored !== null ? stored === 'true' : true;
@@ -57,7 +60,7 @@ export default function Layout() {
   const role = (userProfile?.role || 'employee') as Role;
   const visibleMenus = MENU_ITEMS.filter(item => item.roles.includes(role));
   const displayName = userProfile?.name || userProfile?.email?.split('@')[0] || 'Gladina Samantha';
-  const displayRole = role === 'owner' ? 'Owner' : role === 'admin' ? 'Manager' : 'Waiter';
+  const displayRole = role === 'owner' ? t('nav.owner') : role === 'admin' ? t('nav.manager') : t('nav.waiter');
   const initials = displayName
     .split(' ')
     .filter(Boolean)
@@ -73,7 +76,7 @@ export default function Layout() {
       clearShift();
       navigate('/login');
     } catch (err) {
-      toast.error('ออกจากระบบไม่สำเร็จ');
+      toast.error(t('layout.logoutError'));
     }
   };
 
@@ -101,7 +104,7 @@ export default function Layout() {
     try {
       const branchId = userProfile?.branch_id;
       if (!branchId) {
-        toast.error('ไม่พบข้อมูลสาขา');
+        toast.error(t('layout.noBranch'));
         return;
       }
       const existingShift = await getActiveShift(branchId);
@@ -109,7 +112,7 @@ export default function Layout() {
         setCurrentShift(existingShift);
         setShowOpenModal(false);
         setStartingCash('');
-        toast.success('ร้านเปิดอยู่แล้ว');
+        toast.success(t('layout.storeAlreadyOpen'));
         navigate('/pos');
         return;
       }
@@ -126,10 +129,10 @@ export default function Layout() {
       });
       setShowOpenModal(false);
       setStartingCash('');
-      toast.success('เปิดร้านสำเร็จ');
+      toast.success(t('layout.storeOpened'));
       navigate('/pos');
     } catch (err) {
-      toast.error('เปิดร้านไม่สำเร็จ');
+      toast.error(t('layout.storeOpenFailed'));
     }
   };
 
@@ -140,10 +143,10 @@ export default function Layout() {
       }
       clearShift();
       setShowCloseModal(false);
-      toast.success('ปิดร้านสำเร็จ');
+      toast.success(t('layout.storeClosed'));
       navigate('/summary');
     } catch (err) {
-      toast.error('ปิดร้านไม่สำเร็จ');
+      toast.error(t('layout.storeCloseFailed'));
     }
   };
 
@@ -159,10 +162,10 @@ export default function Layout() {
           {!isCollapsed && (
             <div className="flex items-center gap-3">
               <img src="/favicon.png" alt="" className="h-[34px] w-auto" />
-              <span className="text-2xl font-black tracking-normal text-[var(--pos-teal)]">miniPOS</span>
+              <span className="text-2xl font-black tracking-normal text-[var(--pos-teal)]">MINIPOS</span>
               <div
                 className={`h-2.5 w-2.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-red-500'}`}
-                title={isOnline ? 'ออนไลน์' : 'ออฟไลน์'}
+                title={isOnline ? t('common.online') : t('common.offline')}
               />
             </div>
           )}
@@ -171,7 +174,7 @@ export default function Layout() {
             variant="ghost"
             size="sm"
             onPress={() => setIsCollapsed(!isCollapsed)}
-            aria-label="Toggle sidebar"
+            aria-label={t('common.toggleSidebar')}
             className="min-h-9 min-w-9 rounded-lg text-[var(--pos-muted)] hover:bg-[var(--pos-panel-soft)]"
           >
             {isCollapsed ? <Menu size={24} /> : <X size={24} />}
@@ -191,10 +194,10 @@ export default function Layout() {
                         : 'text-[var(--pos-muted)] hover:bg-[var(--pos-panel-soft)] hover:text-[var(--pos-teal-dark)]'
                     }`
                   }
-                  title={isCollapsed ? item.label : ''}
+                  title={isCollapsed ? t(item.labelKey) : ''}
                 >
                   <item.icon size={22} className={isCollapsed ? 'mx-auto' : 'mr-4'} />
-                  {!isCollapsed && <span>{item.label}</span>}
+                  {!isCollapsed && <span>{t(item.labelKey)}</span>}
                 </NavLink>
               </li>
             ))}
@@ -214,6 +217,26 @@ export default function Layout() {
             </div>
           )}
 
+          {!isCollapsed && (
+            <div className="flex items-center gap-2 rounded-lg border border-[var(--pos-border)] p-1.5">
+              <Languages size={16} className="ml-2 shrink-0 text-[var(--pos-muted)]" />
+              {LANGUAGES.map((lang) => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => i18n.changeLanguage(lang.code)}
+                  className={`flex-1 rounded-md px-2 py-1.5 text-xs font-bold transition-colors ${
+                    i18n.language === lang.code
+                      ? 'bg-[var(--pos-teal)] text-white'
+                      : 'text-[var(--pos-muted)] hover:bg-[var(--pos-panel-soft)]'
+                  }`}
+                >
+                  {lang.flag} {lang.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {!isOpen ? (
             <Button
               variant="primary"
@@ -222,7 +245,7 @@ export default function Layout() {
               className="pos-btn-teal min-h-11"
             >
               <Store size={20} />
-              {!isCollapsed && 'เปิดร้าน'}
+              {!isCollapsed && t('nav.openStore')}
             </Button>
           ) : (
             <Button
@@ -232,7 +255,7 @@ export default function Layout() {
               className="min-h-11 rounded-lg font-bold text-white"
             >
               <Store size={20} />
-              {!isCollapsed && 'ปิดร้าน'}
+              {!isCollapsed && t('nav.closeStore')}
             </Button>
           )}
 
@@ -243,7 +266,7 @@ export default function Layout() {
             className="min-h-11 rounded-lg text-[var(--pos-muted)] hover:bg-[var(--pos-panel-soft)]"
           >
             <LogOut size={20} />
-            {!isCollapsed && 'Logout'}
+            {!isCollapsed && t('nav.logout')}
           </Button>
         </div>
       </aside>
@@ -260,7 +283,7 @@ export default function Layout() {
         <ModalContainer placement="center">
           <ModalDialog>
             <ModalHeader className="d-flex flex-row justify-between">
-              <ModalHeading>เปิดร้าน</ModalHeading>
+              <ModalHeading>{t('layout.openStore')}</ModalHeading>
               <Button isIconOnly variant="ghost" size="sm" onPress={() => setShowOpenModal(false)}>
                 <X size={18} />
               </Button>
@@ -280,10 +303,10 @@ export default function Layout() {
               </ModalBody>
               <ModalFooter>
                 <Button variant="secondary" onPress={() => setShowOpenModal(false)}>
-                  ยกเลิก
+                  {t('common.cancel')}
                 </Button>
                 <Button type="submit" variant="primary" className="pos-btn-teal" isDisabled={!startingCash}>
-                  ยืนยันเปิดร้าน
+                  {t('layout.confirmOpenStore')}
                 </Button>
               </ModalFooter>
             </form>
@@ -299,22 +322,22 @@ export default function Layout() {
         <ModalContainer placement="center">
           <ModalDialog>
             <ModalHeader className="d-flex flex-row justify-between">
-              <ModalHeading>ยืนยันการปิดร้าน</ModalHeading>
+              <ModalHeading>{t('layout.confirmCloseStore')}</ModalHeading>
               <Button isIconOnly variant="ghost" size="sm" onPress={() => setShowCloseModal(false)}>
                 <X size={18} />
               </Button>
             </ModalHeader>
             <ModalBody>
               <p className="text-gray-600">
-                คุณแน่ใจหรือไม่ว่าต้องการปิดร้าน? ระบบจะสรุปยอดและนำคุณไปยังหน้าสรุปยอดกะ
+                {t('layout.closeStoreMessage')}
               </p>
             </ModalBody>
             <ModalFooter>
               <Button variant="secondary" onPress={() => setShowCloseModal(false)}>
-                ยกเลิก
+                {t('common.cancel')}
               </Button>
               <Button variant="danger" className="text-white" onPress={handleCloseShift}>
-                ยืนยันปิดร้าน
+                {t('layout.confirmClose')}
               </Button>
             </ModalFooter>
           </ModalDialog>

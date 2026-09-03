@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { NumericFormat } from 'react-number-format';
+import { useTranslation } from 'react-i18next';
 import { useShiftStore } from '../stores';
 import { getTransactionsByShift } from '../lib/firestore';
 import { Wallet, Banknote, CreditCard, Receipt, TrendingDown, TrendingUp, Calculator, type LucideIcon } from 'lucide-react';
@@ -14,6 +15,7 @@ interface Transaction {
 }
 
 export default function Summary() {
+  const { t } = useTranslation();
   const { currentShift } = useShiftStore();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [actualCash, setActualCash] = useState<string>('');
@@ -43,8 +45,8 @@ export default function Summary() {
     return (
       <div className="flex h-full min-h-[500px] items-center justify-center bg-[#f3f4ef] p-6">
         <div className="p-8 text-center">
-          <h2 className="text-2xl font-black text-[var(--pos-muted)]">ร้านปิดอยู่</h2>
-          <p className="mt-2 text-[var(--pos-muted)]">เปิดร้านเพื่อเริ่มบันทึกยอดขาย</p>
+          <h2 className="text-2xl font-black text-[var(--pos-muted)]">{t('summary.storeClosed')}</h2>
+          <p className="mt-2 text-[var(--pos-muted)]">{t('summary.openStoreToRecord')}</p>
         </div>
       </div>
     );
@@ -53,7 +55,7 @@ export default function Summary() {
   if (loading) {
     return (
       <div className="flex h-full min-h-[500px] items-center justify-center bg-[#f3f4ef]">
-        <div className="text-xl font-bold text-[var(--pos-muted)]">กำลังโหลด...</div>
+        <div className="text-xl font-bold text-[var(--pos-muted)]">{t('common.loading')}</div>
       </div>
     );
   }
@@ -100,44 +102,44 @@ export default function Summary() {
   return (
     <div className="min-h-full overflow-y-auto bg-[#f3f4ef] p-5 pb-10 lg:p-8">
       <header className="mb-6">
-        <h1 className="text-3xl font-black text-[var(--pos-text)]">Accounting</h1>
-        <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">สรุปยอดขายและคำนวณเงินสดของกะปัจจุบัน</p>
+        <h1 className="text-3xl font-black text-[var(--pos-text)]">{t('summary.title')}</h1>
+        <p className="mt-1 text-sm font-medium text-[var(--pos-muted)]">{t('summary.subtitle')}</p>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         <StatCard
           icon={Wallet}
-          title="เงินทอนตั้งต้น"
+          title={t('summary.startingChange')}
           value={startingCash}
           colorClass="bg-[#eef1eb] text-[var(--pos-muted)]"
         />
         <StatCard
           icon={Banknote}
-          title="ยอดขายเงินสด"
+          title={t('summary.cashSales')}
           value={cashSales}
           colorClass="bg-[#e6f8ea] text-emerald-700"
         />
         <StatCard
           icon={CreditCard}
-          title="ยอดขายเงินโอน"
+          title={t('summary.transferSales')}
           value={transferSales}
           colorClass="bg-[var(--pos-teal-soft)] text-[var(--pos-teal)]"
         />
         <StatCard
           icon={TrendingDown}
-          title="ส่วนลดรวม"
+          title={t('summary.totalDiscounts')}
           value={totalDiscounts}
           colorClass="bg-red-50 text-red-600"
         />
         <StatCard
           icon={TrendingUp}
-          title="ยอดขายรวม"
+          title={t('summary.totalSales')}
           value={netSales}
           colorClass="bg-[var(--pos-yellow-soft)] text-[#856000]"
         />
         <StatCard
           icon={Receipt}
-          title="จำนวนบิล"
+          title={t('summary.billCount')}
           value={billsCount}
           colorClass="bg-[#eef1fb] text-[#4057a8]"
         />
@@ -146,7 +148,7 @@ export default function Summary() {
       <Card className="pos-card-flat overflow-hidden">
         <CardHeader className="flex items-center border-b border-[var(--pos-border)] bg-white p-4 font-black text-[var(--pos-text)]">
           <Calculator className="mr-2" size={20} />
-          คำนวณเงินสดลิ้นชัก
+          {t('summary.calculateDrawerCash')}
         </CardHeader>
 
         <CardContent className="p-4 lg:p-6">
@@ -154,7 +156,7 @@ export default function Summary() {
             <div className="space-y-4 lg:space-y-6">
               <div>
                 <label className="block text-sm font-medium text-default-700 mb-2">
-                  ระบบคำนวณได้ (ทอนตั้งต้น + ขายเงินสด)
+                  {t('summary.systemCalculated')}
                 </label>
                 <div className="rounded-lg border border-[var(--pos-border)] bg-[#f7f8f3] p-3 text-2xl font-black text-[var(--pos-text)]">
                   ฿ {new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2 }).format(systemCalculatedCash)}
@@ -163,7 +165,7 @@ export default function Summary() {
 
               <div>
                 <label className="block text-sm font-medium text-default-700 mb-2">
-                  กรอกจำนวนเงินสดที่นับได้จริง
+                  {t('summary.enterActualCash')}
                 </label>
                 <NumericFormat
                   value={actualCash}
@@ -181,7 +183,7 @@ export default function Summary() {
 
             <div className="space-y-4 lg:space-y-6 rounded-lg border border-[var(--pos-border)] bg-[#f7f8f3] p-4 lg:p-6">
               <div>
-                <p className="mb-2 text-sm font-bold text-[var(--pos-muted)]">ส่วนต่าง (นับจริง - ระบบ)</p>
+                <p className="mb-2 text-sm font-bold text-[var(--pos-muted)]">{t('summary.difference')}</p>
                 <div className={`text-2xl font-bold flex items-center ${
                   cashDifference > 0 ? 'text-emerald-600' : cashDifference < 0 ? 'text-red-600' : 'text-[var(--pos-text)]'
                 }`}>
@@ -189,18 +191,18 @@ export default function Summary() {
                   ฿ {new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2 }).format(cashDifference)}
                 </div>
                 {cashDifference < 0 && (
-                  <p className="mt-1 text-sm font-bold text-red-500">เงินสดขาด</p>
+                  <p className="mt-1 text-sm font-bold text-red-500">{t('summary.cashShort')}</p>
                 )}
                 {cashDifference > 0 && (
-                  <p className="mt-1 text-sm font-bold text-emerald-600">เงินสดเกิน</p>
+                  <p className="mt-1 text-sm font-bold text-emerald-600">{t('summary.cashOver')}</p>
                 )}
               </div>
 
               <Separator />
 
               <div>
-                <p className="mb-2 text-sm font-bold text-[var(--pos-muted)]">ยอดที่ต้องโอนให้เจ้าของ</p>
-                <p className="mb-2 text-xs text-[var(--pos-muted)]">(เงินสดที่นับได้จริง - เงินทอนตั้งต้น)</p>
+                <p className="mb-2 text-sm font-bold text-[var(--pos-muted)]">{t('summary.amountToTransfer')}</p>
+                <p className="mb-2 text-xs text-[var(--pos-muted)]">{t('summary.transferSubtitle')}</p>
                 <div className="text-3xl font-black text-[#926a00]">
                   ฿ {new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2 }).format(ownerTransferAmount)}
                 </div>

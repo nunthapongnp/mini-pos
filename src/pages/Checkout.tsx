@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { useCartStore, useShiftStore, useAuthStore, useOnlineStore } from '../stores';
 import { createTransaction, getTransactionsByShift, getBranch } from '../lib/firestore';
 import { ArrowLeft, Banknote, CheckCircle2, Delete, QrCode } from 'lucide-react';
@@ -17,6 +18,7 @@ type SuccessData = {
 } | null;
 
 export default function Checkout() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { items, getSubtotal, clearCart } = useCartStore();
   const { currentShift } = useShiftStore();
@@ -41,7 +43,7 @@ export default function Checkout() {
       const branchId = userProfile?.branch_id;
       if (!branchId) {
         setBranchPrefix('');
-        setBranchWarning('ไม่พบข้อมูลสาขาในบัญชีของคุณ กรุณาตรวจสอบการตั้งค่า');
+        setBranchWarning(t('checkout.noBranchInAccount'));
         return;
       }
       try {
@@ -51,15 +53,15 @@ export default function Checkout() {
           setBranchWarning('');
         } else {
           setBranchPrefix('');
-          setBranchWarning('ไม่พบสาขาที่เชื่อมกับบัญชีของคุณ กรุณาตรวจสอบการตั้งค่า');
+          setBranchWarning(t('checkout.branchMismatch'));
         }
       } catch (e) {
         setBranchPrefix('');
-        setBranchWarning('ไม่สามารถโหลดข้อมูลสาขาได้');
+        setBranchWarning(t('checkout.cannotLoadBranch'));
       }
     };
     fetchPrefix();
-  }, [userProfile?.branch_id]);
+  }, [userProfile?.branch_id, t]);
 
   const subtotal = getSubtotal();
   const netTotal = Math.max(0, subtotal - discount);
@@ -98,7 +100,7 @@ export default function Checkout() {
   const handleApplyDiscount = () => {
     const amount = parseFloat(inputValue || '0');
     if (amount > subtotal) {
-      toast.error('ส่วนลดมากกว่ายอดรวม');
+      toast.error(t('checkout.discountExceedsTotal'));
       return;
     }
     setDiscount(amount);
@@ -111,12 +113,12 @@ export default function Checkout() {
 
   const handlePayment = async (method: PaymentMethod) => {
     if (receivedAmount < netTotal && method === 'cash') {
-      toast.error('เงินรับมาไม่พอ');
+      toast.error(t('checkout.insufficientPayment'));
       return;
     }
 
     if (!branchPrefix) {
-      toast.error('ไม่พบข้อมูลสาขา ไม่สามารถสร้างคิวได้');
+      toast.error(t('checkout.noBranchNoQueue'));
       return;
     }
 
@@ -147,16 +149,16 @@ export default function Checkout() {
       await createTransaction(transactionData);
 
       if (!isOnline) {
-        toast.warning('ออฟไลน์: กรุณาสั่งอาหารด้วยปากเปล่า');
+        toast.warning(t('checkout.offlineOrder'));
       } else {
-        toast.success('ชำระเงินสำเร็จ');
+        toast.success(t('checkout.paymentSuccess'));
       }
 
       setSuccessData({ queueNumber, netTotal, change, method });
       clearCart();
     } catch (error) {
       console.error('Payment error:', error);
-      toast.error('เกิดข้อผิดพลาดในการชำระเงิน');
+      toast.error(t('checkout.paymentError'));
     } finally {
       setIsProcessing(false);
     }
@@ -172,21 +174,21 @@ export default function Checkout() {
           <div className="mx-auto mb-6 grid h-20 w-20 place-items-center rounded-full bg-[#d9fae6] text-emerald-600">
             <CheckCircle2 size={42} />
           </div>
-          <h2 className="mb-2 text-lg font-bold text-[var(--pos-muted)]">คิวของคุณ</h2>
+          <h2 className="mb-2 text-lg font-bold text-[var(--pos-muted)]">{t('checkout.yourQueue')}</h2>
           <div className="mb-8 text-6xl font-black text-[var(--pos-teal)]">{successData.queueNumber}</div>
           <div className="mb-7 space-y-3 border-y border-[var(--pos-border)] py-4 text-left">
             <div className="flex justify-between text-lg">
-              <span className="text-[var(--pos-muted)]">ยอดชำระ</span>
+              <span className="text-[var(--pos-muted)]">{t('checkout.paymentAmount')}</span>
               <span className="font-black">฿{successData.netTotal.toLocaleString()}</span>
             </div>
             {successData.method === 'cash' && (
               <div className="flex justify-between text-lg">
-                <span className="text-[var(--pos-muted)]">เงินทอน</span>
+                <span className="text-[var(--pos-muted)]">{t('checkout.change')}</span>
                 <span className="font-black text-emerald-600">฿{successData.change.toLocaleString()}</span>
               </div>
             )}
           </div>
-          <p className="text-sm font-medium text-[var(--pos-muted)]">แตะที่ใดก็ได้เพื่อกลับหน้าขาย</p>
+          <p className="text-sm font-medium text-[var(--pos-muted)]">{t('checkout.tapToReturn')}</p>
         </div>
       </div>
     );
@@ -202,11 +204,11 @@ export default function Checkout() {
               isIconOnly
               onPress={() => navigate('/pos')}
               className="min-h-8 min-w-8 rounded-lg text-[var(--pos-muted)]"
-              aria-label="กลับ"
+              aria-label={t('checkout.back')}
             >
               <ArrowLeft size={18} />
             </Button>
-            <h1 className="text-2xl font-black text-[var(--pos-text)]">Payment</h1>
+            <h1 className="text-2xl font-black text-[var(--pos-text)]">{t('checkout.payment')}</h1>
             <span className="queue-badge ml-auto">
               {branchPrefix ? branchPrefix : '—'}
             </span>
@@ -220,8 +222,8 @@ export default function Checkout() {
 
           <div className="mt-4 rounded-lg bg-[#f7f8f3] p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-bold text-[var(--pos-muted)]">Order / {totalQty} items</span>
-              <span className="text-xs font-bold text-[var(--pos-muted)]"> subtotal ฿{subtotal.toLocaleString()}</span>
+              <span className="text-xs font-bold text-[var(--pos-muted)]">{t('checkout.orderItems', { count: totalQty })}</span>
+              <span className="text-xs font-bold text-[var(--pos-muted)]">{t('checkout.subtotal')} ฿{subtotal.toLocaleString()}</span>
             </div>
             <div className="max-h-40 space-y-2 overflow-y-auto">
               {items.map((item) => (
@@ -232,15 +234,15 @@ export default function Checkout() {
               ))}
             </div>
             <div className="mt-2 flex items-center justify-between border-t border-[var(--pos-border)] pt-2">
-              <span className="text-sm font-bold text-red-500">Discount -฿{discount.toLocaleString()}</span>
-              <span className="text-lg font-black text-[var(--pos-text)]">Total ฿{netTotal.toLocaleString()}</span>
+              <span className="text-sm font-bold text-red-500">{t('checkout.discount', { amount: discount.toLocaleString() })}</span>
+              <span className="text-lg font-black text-[var(--pos-text)]">{t('checkout.totalAmount', { amount: netTotal.toLocaleString() })}</span>
             </div>
           </div>
         </section>
 
         <section className="flex h-full flex-col bg-white p-3 lg:p-4 md:p-5 lg:border-l lg:border-[var(--pos-border)]">
           <div className="mb-3 text-center">
-            <div className="text-xs font-semibold text-[var(--pos-muted)]">Amount received</div>
+            <div className="text-xs font-semibold text-[var(--pos-muted)]">{t('checkout.amountReceived')}</div>
             <div className="mt-1 text-4xl font-black tracking-normal text-[var(--pos-text)]">
               ฿{inputValue || '0'}
             </div>
@@ -265,14 +267,14 @@ export default function Checkout() {
               onPress={handleApplyDiscount}
               className="min-h-9 rounded-lg bg-[#fff4dc] text-xs font-bold text-[#8a5f00]"
             >
-              ใช้เป็นส่วนลด
+              {t('checkout.useAsDiscount')}
             </Button>
             <Button
               variant="secondary"
               onPress={handleFullAmount}
               className="min-h-9 rounded-lg bg-[var(--pos-teal-soft)] text-xs font-bold text-[var(--pos-teal-dark)]"
             >
-              เต็มจำนวน
+              {t('checkout.fullAmount')}
             </Button>
           </div>
 
@@ -305,7 +307,7 @@ export default function Checkout() {
               variant="ghost"
               onPress={() => handleNumpadClick('back')}
               className="w-full rounded-lg text-[var(--pos-text)] hover:bg-[#f7f8f3]"
-              aria-label="ลบตัวเลขล่าสุด"
+              aria-label={t('checkout.deleteLastDigit')}
             >
               <Delete size={22} />
             </Button>
@@ -313,7 +315,7 @@ export default function Checkout() {
 
           {cashInsufficient && (
             <p className="mb-2 text-center text-xs font-semibold text-red-600">
-              เงินรับมาไม่พอ ฿{receivedAmount.toLocaleString()} / ฿{netTotal.toLocaleString()}
+              {t('checkout.insufficientCash', { received: receivedAmount.toLocaleString(), total: netTotal.toLocaleString() })}
             </p>
           )}
 
@@ -323,7 +325,7 @@ export default function Checkout() {
               onPress={() => handleNumpadClick('C')}
               className="min-h-11 w-full rounded-lg bg-[#f7eeee] font-bold text-red-600"
             >
-              Clear
+              {t('checkout.clear')}
             </Button>
             <Button
               variant="primary"
@@ -331,7 +333,7 @@ export default function Checkout() {
               isDisabled={isProcessing || cashInsufficient}
               className="pos-btn-primary min-h-11 w-full text-sm disabled:opacity-50"
             >
-              <Banknote size={16} /> Cash
+              <Banknote size={16} /> {t('checkout.cash')}
             </Button>
             <Button
               variant="primary"
@@ -339,7 +341,7 @@ export default function Checkout() {
               isDisabled={isProcessing}
               className="pos-btn-primary min-h-11 w-full text-sm"
             >
-              <QrCode size={16} /> Transfer
+              <QrCode size={16} /> {t('checkout.transfer')}
             </Button>
           </div>
         </section>

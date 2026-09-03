@@ -3,22 +3,24 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { getUserProfile } from '../lib/firestore';
 import { useAuthStore } from '../stores';
 import { Button, Card, CardContent, Input, Spinner } from '@heroui/react';
 
-const loginSchema = z.object({
-  email: z.email({ message: 'รูปแบบอีเมลไม่ถูกต้อง' }),
-  password: z.string().min(6, { message: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' }),
-});
-
 export default function Login() {
+  const { t } = useTranslation();
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { userProfile, setUser, setUserProfile } = useAuthStore();
+
+  const loginSchema = z.object({
+    email: z.email({ message: t('login.emailInvalid') }),
+    password: z.string().min(6, { message: t('login.passwordTooShort') }),
+  });
 
   const {
     register,
@@ -58,15 +60,15 @@ export default function Login() {
           navigate('/');
         }
       } else {
-        setError('ไม่พบข้อมูลผู้ใช้ในระบบ');
+        setError(t('login.userNotFound'));
         auth.signOut();
       }
     } catch (err) {
       console.error('Login error:', err);
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+        setError(t('login.invalidCredentials'));
       } else {
-        setError('เกิดข้อผิดพลาดในการเข้าสู่ระบบ กรุณาลองใหม่อีกครั้ง');
+        setError(t('login.genericError'));
       }
     } finally {
       setIsLoading(false);
@@ -79,7 +81,7 @@ export default function Login() {
         <CardContent className="p-8">
           <div className="text-center mb-8">
             <img src="/favicon.png" alt="" className="mx-auto mb-4 h-[128px] w-auto" />
-            <p className="mt-2 text-sm font-medium text-[var(--pos-muted)]">ระบบจัดการร้านค้า</p>
+            <p className="mt-2 text-sm font-medium text-[var(--pos-muted)]">{t('login.subtitle')}</p>
           </div>
 
           {error && (
@@ -90,7 +92,7 @@ export default function Login() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div>
-              <label className="mb-2 block text-sm font-bold text-[var(--pos-muted)]">อีเมล</label>
+              <label className="mb-2 block text-sm font-bold text-[var(--pos-muted)]">{t('login.email')}</label>
               <Input
                 type="email"
                 fullWidth
@@ -102,7 +104,7 @@ export default function Login() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-bold text-[var(--pos-muted)]">รหัสผ่าน</label>
+              <label className="mb-2 block text-sm font-bold text-[var(--pos-muted)]">{t('login.password')}</label>
               <Input
                 type="password"
                 fullWidth
@@ -123,10 +125,10 @@ export default function Login() {
             >
               {isLoading ? (
                 <>
-                  <Spinner size="sm" color="current" /> กำลังเข้าสู่ระบบ...
+                  <Spinner size="sm" color="current" /> {t('login.loggingIn')}
                 </>
               ) : (
-                'เข้าสู่ระบบ'
+                t('login.login')
               )}
             </Button>
           </form>

@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Plus, Edit, Store } from 'lucide-react';
 import { getBranches, addBranch, updateBranch } from '../../lib/firestore';
 import type { Branch } from '../../types';
@@ -12,16 +13,17 @@ import {
   ModalCloseTrigger, ModalBody, ModalFooter
 } from '@heroui/react';
 
-const branchSchema = z.object({
-  name: z.string().min(1, 'กรุณาระบุชื่อสาขา'),
-  branch_prefix: z.string().min(1, 'กรุณาระบุรหัสสาขา (เช่น A)').max(3, 'รหัสสาขาไม่ควรเกิน 3 ตัวอักษร'),
-  promptpay_no: z.string().optional()
-});
-
 export default function BranchManagement() {
+  const { t } = useTranslation();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Branch | null>(null);
+
+  const branchSchema = z.object({
+    name: z.string().min(1, t('branch.nameRequired')),
+    branch_prefix: z.string().min(1, t('branch.prefixRequired')).max(3, t('branch.prefixTooLong')),
+    promptpay_no: z.string().optional()
+  });
 
   const form = useForm({
     resolver: zodResolver(branchSchema),
@@ -33,7 +35,7 @@ export default function BranchManagement() {
       const data = await getBranches();
       setBranches(data || []);
     } catch {
-      toast.error('ไม่สามารถดึงข้อมูลสาขาได้');
+      toast.error(t('branch.cannotFetch'));
     }
   };
 
@@ -60,15 +62,15 @@ export default function BranchManagement() {
     try {
       if (editingItem) {
         await updateBranch(editingItem.branch_id, data);
-        toast.success('อัพเดทสาขาสำเร็จ');
+        toast.success(t('branch.updated'));
       } else {
         await addBranch(data);
-        toast.success('เพิ่มสาขาสำเร็จ');
+        toast.success(t('branch.added'));
       }
       setIsModalOpen(false);
       fetchBranches();
     } catch {
-      toast.error('เกิดข้อผิดพลาดในการบันทึกสาขา');
+      toast.error(t('branch.saveError'));
     }
   };
 
@@ -77,7 +79,7 @@ export default function BranchManagement() {
       <section>
         <div className="flex justify-between items-center mb-4">
           <h2 className="flex items-center gap-2 text-lg font-black text-[var(--pos-text)]">
-            <Store size={20} /> จัดการสาขา
+            <Store size={20} /> {t('branch.title')}
           </h2>
           <Button
             onPress={() => openModal()}
@@ -85,7 +87,7 @@ export default function BranchManagement() {
             size="md"
             className="pos-btn-primary min-h-10"
           >
-            <Plus size={16} /> เพิ่มสาขา
+            <Plus size={16} /> {t('branch.addBranch')}
           </Button>
         </div>
 
@@ -93,10 +95,10 @@ export default function BranchManagement() {
           <table className="table-like text-left">
             <thead>
               <tr>
-                <th className="px-4">รหัส</th>
-                <th className="px-4">ชื่อสาขา</th>
-                <th className="px-4">พร้อมเพย์รับเงิน</th>
-                <th className="px-4 text-right">จัดการ</th>
+                <th className="px-4">{t('branch.code')}</th>
+                <th className="px-4">{t('branch.name')}</th>
+                <th className="px-4">{t('branch.promptpay')}</th>
+                <th className="px-4 text-right">{t('branch.manage')}</th>
               </tr>
             </thead>
             <tbody>
@@ -113,7 +115,7 @@ export default function BranchManagement() {
                       variant="ghost"
                       isIconOnly
                       size="sm"
-                      aria-label="แก้ไข"
+                      aria-label={t('branch.edit')}
                       className="inline-flex text-[var(--pos-muted)] hover:text-[var(--pos-teal)]"
                     >
                       <Edit size={16} />
@@ -123,7 +125,7 @@ export default function BranchManagement() {
               ))}
               {branches.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-[var(--pos-muted)]">ยังไม่มีข้อมูลสาขา</td>
+                  <td colSpan={4} className="px-4 py-8 text-center text-[var(--pos-muted)]">{t('branch.noData')}</td>
                 </tr>
               )}
             </tbody>
@@ -136,45 +138,45 @@ export default function BranchManagement() {
         <ModalContainer placement="center">
           <ModalDialog>
             <ModalHeader className="d-flex flex-row justify-between">
-              <ModalHeading>{editingItem ? 'แก้ไขสาขา' : 'เพิ่มสาขาใหม่'}</ModalHeading>
+              <ModalHeading>{editingItem ? t('branch.editTitle') : t('branch.addTitle')}</ModalHeading>
               <ModalCloseTrigger />
             </ModalHeader>
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <ModalBody className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">ชื่อสาขา</label>
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('branch.nameLabel')}</label>
                   <Input {...form.register('name')} fullWidth className="pos-input" />
                   {form.formState.errors.name && <p className="text-red-500 text-xs mt-1">{form.formState.errors.name.message}</p>}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">รหัสสาขา (Prefix สำหรับออกบิล)</label>
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('branch.prefixLabel')}</label>
                   <Input
                     {...form.register('branch_prefix')}
                     fullWidth
                     className="pos-input uppercase"
-                    placeholder="เช่น A, B, BKK"
+                    placeholder={t('branch.prefixPlaceholder')}
                     maxLength={3}
                   />
                   {form.formState.errors.branch_prefix && <p className="text-red-500 text-xs mt-1">{form.formState.errors.branch_prefix.message}</p>}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">เบอร์พร้อมเพย์รับเงิน (ตัวเลือก)</label>
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">{t('branch.promptpayLabel')}</label>
                   <Input
                     {...form.register('promptpay_no')}
                     fullWidth
                     className="pos-input"
-                    placeholder="08X-XXX-XXXX หรือ เลขบัตรประชาชน"
+                    placeholder={t('branch.phonePlaceholder')}
                   />
                 </div>
               </ModalBody>
               <ModalFooter>
                 <Button type="button" variant="secondary" onPress={() => setIsModalOpen(false)}>
-                  ยกเลิก
+                  {t('branch.cancel')}
                 </Button>
                 <Button type="submit" variant="primary" className="pos-btn-primary" isDisabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? 'กำลังบันทึก...' : 'บันทึก'}
+                  {form.formState.isSubmitting ? t('common.saving') : t('common.save')}
                 </Button>
               </ModalFooter>
             </form>
