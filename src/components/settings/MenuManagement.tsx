@@ -16,6 +16,7 @@ import {
 const menuSchema = z.object({
   name: z.string().min(1, 'กรุณาระบุชื่อเมนู'),
   price: z.coerce.number({ message: 'กรุณาระบุราคา' }).positive({ message: 'ราคาต้องมากกว่า 0' }),
+  category: z.string().optional(),
   image_url: z.string().optional(),
   is_active: z.boolean().default(true)
 });
@@ -27,7 +28,7 @@ export default function MenuManagement() {
 
   const form = useForm({
     resolver: zodResolver(menuSchema),
-    defaultValues: { name: '', price: '', image_url: '', is_active: true }
+    defaultValues: { name: '', price: '', category: '', image_url: '', is_active: true }
   });
 
   const fetchMenus = async () => {
@@ -49,12 +50,13 @@ export default function MenuManagement() {
       form.reset({
         name: menu.name,
         price: menu.price,
+        category: menu.category || '',
         image_url: menu.image_url || '',
         is_active: menu.is_active !== false
       });
     } else {
       setEditingItem(null);
-      form.reset({ name: '', price: '', image_url: '', is_active: true });
+      form.reset({ name: '', price: '', category: '', image_url: '', is_active: true });
     }
     setIsModalOpen(true);
   };
@@ -209,6 +211,11 @@ export default function MenuManagement() {
                 <div>
                   <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">URL รูปภาพ (ตัวเลือก)</label>
                   <Input {...form.register('image_url')} fullWidth placeholder="https://..." className="pos-input" />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-bold text-[var(--pos-muted)]">หมวดหมู่ (ตัวเลือก)</label>
+                  <Input {...form.register('category')} fullWidth placeholder="เช่น อาหารจานเดียว, เครื่องดื่ม" className="pos-input" />
                 </div>
 
                 <div className="flex items-center gap-2 pt-2">
