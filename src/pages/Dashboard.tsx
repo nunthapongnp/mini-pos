@@ -376,9 +376,9 @@ export default function Dashboard() {
                 const txDate = getTransactionDate(tx.timestamp);
                 return (
                   <div key={tx.tx_id} className="flex items-center gap-3 rounded-lg border border-[var(--pos-border)] bg-white p-3">
-                    <span className={`queue-badge ${index % 3 === 2 ? 'is-yellow' : ''}`}>{tx.queue_number || index + 1}</span>
+                    {/*<span className={`queue-badge ${index % 3 === 2 ? 'is-yellow' : ''}`}>{tx.queue_number || index + 1}</span>*/}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-black text-[var(--pos-text)]">{tx.items?.[0]?.name || t('dashboard.order')}</p>
+                      <p className="truncate font-black text-[var(--pos-text)]">{tx.queue_number + " : " + tx.items?.[0]?.name || t('dashboard.order')}</p>
                       <p className="text-sm font-medium text-[var(--pos-muted)]">{t('dashboard.items', { count: tx.items?.length || 0 })}</p>
                     </div>
                     <div className="text-right">
@@ -415,7 +415,7 @@ export default function Dashboard() {
             <div className="space-y-3">
               {paymentQueue.map((tx, index) => (
                 <div key={tx.tx_id} className="flex items-center gap-3 rounded-lg border border-[var(--pos-border)] bg-white p-3">
-                  <span className="queue-badge">{tx.queue_number || index + 1}</span>
+                  {/*<span className="queue-badge">{tx.queue_number || index + 1}</span>*/}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-black text-[var(--pos-text)]">{t('dashboard.orderId', { id: tx.tx_id.slice(0, 6) })}</p>
                     <p className="text-sm font-medium text-[var(--pos-muted)]">{tx.payment_method === 'cash' ? t('dashboard.cashPayment') : t('dashboard.transferPayment')}</p>

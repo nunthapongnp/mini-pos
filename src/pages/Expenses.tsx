@@ -165,7 +165,7 @@ export default function Expenses() {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
               <h2 className="text-lg font-black text-[var(--pos-text)]">{t('expenses.history')}</h2>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 w-100">
                 <PosSelect
                   value={filterBranch}
                   onChange={setFilterBranch}

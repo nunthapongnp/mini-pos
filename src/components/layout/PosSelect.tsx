@@ -32,7 +32,7 @@ export default function PosSelect({ options, value, onChange, placeholder, class
   const selected = options.find(o => o.value === value);
 
   return (
-    <div ref={ref} className={`relative ${className ?? ''}`}>
+    <div ref={ref} className={`relative w-full ${className ?? ''}`}>
       <button
         type="button"
         onClick={() => setOpen(!open)}

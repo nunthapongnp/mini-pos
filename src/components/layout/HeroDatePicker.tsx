@@ -18,7 +18,7 @@ export default function HeroDatePicker({ value, onChange, className, placeholder
 
   return (
     <DatePicker.Root
-      className={className}
+      className={`w-full ${className}`}
       value={parsed as CalendarDate | null}
       onChange={(d) => onChange(d ? d.toString() : null)}
       aria-label={placeholder ?? fallback}

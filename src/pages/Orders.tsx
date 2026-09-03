@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
-import { Check, Clock, RotateCcw, Search } from 'lucide-react';
+import { Check, Clock, RotateCcw, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useShiftStore } from '../stores';
 import { subscribeTransactions, updateTransaction } from '../lib/firestore';
@@ -25,7 +25,7 @@ interface Transaction {
   discount?: number;
 }
 
-type OrderTab = 'all' | 'pending' | 'served';
+type OrderTab = 'all' | 'pending' | 'served' | 'cancelled';
 
 export default function Orders() {
   const { t } = useTranslation();
@@ -69,7 +69,20 @@ export default function Orders() {
 
   const pendingOrders = transactions.filter(t => t.status === 'completed');
   const servedOrders = transactions.filter(t => t.status === 'served');
-  const displayOrders = activeTab === 'all' ? [...pendingOrders, ...servedOrders] : activeTab === 'pending' ? pendingOrders : servedOrders;
+  const cancelledOrders = transactions.filter(t => t.status === 'cancelled');
+  const displayOrders = ((activeTab: OrderTab) => {
+    switch (activeTab) {
+      case "pending":
+        return pendingOrders;
+      case "served":
+        return servedOrders;
+      case "cancelled":
+        return cancelledOrders;
+      default: return [].concat(pendingOrders, servedOrders, cancelledOrders);
+
+    }
+  })(activeTab);
+
   const visibleOrders = displayOrders.filter((order) => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return true;
@@ -107,6 +120,7 @@ export default function Orders() {
     { id: 'all', label: t('orders.tabAll'), count: pendingOrders.length + servedOrders.length },
     { id: 'pending', label: t('orders.tabPending'), count: pendingOrders.length },
     { id: 'served', label: t('orders.tabCompleted'), count: servedOrders.length },
+    { id: 'cancelled', label: t('orders.tabCancelled'), count: cancelledOrders.length },
   ];
 
   return (
@@ -156,28 +170,53 @@ export default function Orders() {
             {t('orders.noOrders')}
           </div>
         ) : (
-          visibleOrders.map((order, index) => {
-            const isPending = order.status === 'completed';
-            const statusClass = isPending ? 'status-progress' : 'status-completed';
-            const statusText = isPending ? t('orders.inProgress') : t('orders.completed');
-            const queueTone = index % 4 === 2 ? 'is-yellow' : '';
+            visibleOrders.map((order, index) => {
+
+            const getStyles = (status: 'completed' | 'served' | 'cancelled') => {
+              switch (status) {
+                case "completed":
+                  return {
+                    class: 'status-progress',
+                    status: t('orders.inProgress'),
+                    icon: <Clock size={13} />,
+                    label: t('orders.cookingNow')
+                  }
+                case "served":
+                  return {
+                    class: 'status-completed',
+                    status: t('orders.completed'),
+                    icon: <Check size={13} />,
+                    label: t('orders.servedLabel')
+                  }
+                case "cancelled":
+                  return {
+                    class: 'status-cancelled',
+                    status: t('orders.cancelled'),
+                    icon: <X size={13} />,
+                    label: t('orders.cancelledLabel')
+                  }
+              }
+            };
+
+            const style = getStyles(order.status);
+            // const queueTone = index % 4 === 2 ? 'is-yellow' : '';
 
             return (
               <article key={order.tx_id} className="pos-card-flat flex min-h-[300px] flex-col p-4 md:p-5">
                 <div className="mb-4 flex items-start justify-between gap-4">
                   <div className="flex min-w-0 gap-3">
-                    <div className={`queue-badge ${queueTone}`}>{order.queue_number || '-'}</div>
+                    {/*<div className={`queue-badge ${queueTone}`}>{order.queue_number || '-'}</div>*/}
                     <div className="min-w-0">
                       <h2 className="truncate text-lg font-black text-[var(--pos-text)]">{order.queue_number ? t('orders.queue', { number: order.queue_number }) : t('orders.order')}</h2>
                       <p className="mt-1 text-xs font-bold text-[var(--pos-muted)]">{t('orders.orderNumber', { id: order.tx_id.slice(0, 6), method: order.payment_method === 'cash' ? t('orders.cash') : t('orders.transfer') })}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className={`status-pill ${statusClass}`}>
-                      {isPending ? <Clock size={13} /> : <Check size={13} />} {statusText}
+                    <span className={`status-pill ${style.class}`}>
+                      {style.icon} {style.status}
                     </span>
                     <p className="mt-2 text-xs font-medium text-[var(--pos-muted)]">
-                      {isPending ? t('orders.cookingNow') : t('orders.servedLabel')}
+                      {style.label}
                     </p>
                   </div>
                 </div>
@@ -217,16 +256,26 @@ export default function Orders() {
                     <span className="font-black text-[var(--pos-text)]">{t('common.total')}</span>
                     <span className="text-xl font-black text-[var(--pos-text)]">฿{(order.net_total || 0).toLocaleString()}</span>
                   </div>
-                  {isPending ? (
-                    <Button
-                      variant="primary"
-                      className="pos-btn-primary min-h-11 w-full"
-                      onPress={() => handleUpdateStatus(order.tx_id, 'served')}
-                    >
-                      <Check size={18} />
-                      {t('orders.servedButton')}
-                    </Button>
-                  ) : (
+                  {order.status === 'completed' ? (
+                    <div className="flex justify-between">
+                      <Button
+                        variant="danger"
+                        className="pos-btn-danger-soft min-h-11 w-16"
+                        onPress={() => handleUpdateStatus(order.tx_id, 'cancelled')}
+                        isIconOnly
+                      >
+                        <X size={18} />
+                      </Button>
+                      <Button
+                        variant="primary"
+                        className="pos-btn-primary min-h-11 w-90"
+                        onPress={() => handleUpdateStatus(order.tx_id, 'served')}
+                      >
+                        <Check size={18} />
+                        {t('orders.servedButton')}
+                      </Button>
+                    </div>
+                  ) : order.status === 'served' ? (
                     <Button
                       variant="secondary"
                       className="pos-btn-soft min-h-11 w-full"
@@ -235,7 +284,7 @@ export default function Orders() {
                       <RotateCcw size={18} />
                       {t('orders.revert')}
                     </Button>
-                  )}
+                  ): <></>}
                 </div>
               </article>
             );

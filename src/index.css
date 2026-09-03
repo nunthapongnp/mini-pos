@@ -46,6 +46,9 @@
   --pos-teal-soft: #e7f4f1;
   --pos-yellow: #ffc83d;
   --pos-yellow-soft: #fff2c4;
+  --pos-red: #d93838;
+  --pos-red-dark: #a61c1c;
+  --pos-red-soft: #fdf2f2;
   --pos-shadow: 0 18px 55px rgba(18, 43, 36, 0.08);
 }
 
@@ -142,6 +145,24 @@ button {
   box-shadow: none !important;
 }
 
+.pos-btn-danger {
+  background: var(--pos-red) !important;
+  border-color: var(--pos-red) !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+.pos-btn-danger-soft {
+  background: var(--pos-red-soft) !important;
+  border-color: var(--pos-red-soft) !important;
+  color: red !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
 .pos-btn-soft {
   background: #f1f5f2 !important;
   border-color: transparent !important;
@@ -194,6 +215,11 @@ button {
 .status-completed {
   background: #e9eef8;
   color: #2f4778;
+}
+
+.status-cancelled {
+  background: #d93838;
+  color: #fdf2f2;
 }
 
 .table-like {
