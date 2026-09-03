@@ -267,13 +267,13 @@
   "setting": {
     "title": "Settings",
     "subtitle": "Manage menus, branches, and payment information",
-    "menuManage": "Manage Menu",
+    "menuManage": "Menu",
     "menuDesc": "Add, edit, delete menus and manage status",
-    "branchManage": "Manage Branch",
+    "branchManage": "Branch",
     "branchDesc": "Manage branch info, branch codes, PromptPay",
-    "usersManage": "Manage Users",
+    "usersManage": "Users",
     "usersDesc": "Manage system user permissions",
-    "devicesManage": "Manage Devices",
+    "devicesManage": "Devices",
     "devicesDesc": "Connect and manage POS devices",
     "back": "Back",
     "comingSoon": "Coming Soon",
@@ -302,7 +302,11 @@
     "promptpayLabel": "PromptPay Number (optional)",
     "prefixPlaceholder": "e.g. A, B, BKK",
     "phonePlaceholder": "08X-XXX-XXXX or ID card number",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Are you sure you want to delete this branch?",
+    "deleted": "Branch deleted successfully",
+    "deleteError": "Cannot delete branch"
   },
   "menu": {
     "nameRequired": "Please enter menu name",

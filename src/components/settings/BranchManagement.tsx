@@ -4,9 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit, Store } from 'lucide-react';
-import { getBranches, addBranch, updateBranch } from '../../lib/firestore';
+import { Plus, Edit, Store, Trash2 } from 'lucide-react';
+import { getBranches, addBranch, updateBranch, deleteBranch } from '../../lib/firestore';
 import type { Branch } from '../../types';
+import { useAuthStore } from '../../stores';
 import {
   Button, Chip, Input,
   Modal, ModalBackdrop, ModalContainer, ModalDialog, ModalHeader, ModalHeading,
@@ -15,6 +16,8 @@ import {
 
 export default function BranchManagement() {
   const { t } = useTranslation();
+  const userProfile = useAuthStore((s) => s.userProfile);
+  const isAdmin = userProfile?.role === 'admin';
   const [branches, setBranches] = useState<Branch[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Branch | null>(null);
@@ -74,6 +77,18 @@ export default function BranchManagement() {
     }
   };
 
+  const handleDelete = async (id: string) => {
+    if (window.confirm(t('branch.confirmDelete'))) {
+      try {
+        await deleteBranch(id);
+        toast.success(t('branch.deleted'));
+        fetchBranches();
+      } catch {
+        toast.error(t('branch.deleteError'));
+      }
+    }
+  };
+
   return (
     <>
       <section>
@@ -120,6 +135,18 @@ export default function BranchManagement() {
                     >
                       <Edit size={16} />
                     </Button>
+                    {isAdmin && (
+                      <Button
+                        onPress={() => handleDelete(branch.branch_id)}
+                        variant="ghost"
+                        isIconOnly
+                        size="sm"
+                        aria-label={t('branch.delete')}
+                        className="inline-flex text-[var(--pos-muted)] hover:text-red-600"
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}

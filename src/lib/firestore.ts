@@ -50,6 +50,29 @@ export const updateBranch = async (branchId: string, data: Partial<Branch>) => {
   await updateDoc(doc(db, 'branches', branchId), data);
 };
 
+export const deleteBranch = async (branchId: string) => {
+  // Cascade-delete all data tied to this branch: shifts, transactions, expenses.
+  // Firestore write batches are capped at 500 ops, so delete in chunks.
+  const collectionsToClear = ['shifts', 'transactions', 'expenses'] as const;
+  const BATCH_SIZE = 400;
+
+  for (const col of collectionsToClear) {
+    const q = query(collection(db, col), where('branch_id', '==', branchId));
+    const snap = await getDocs(q);
+    const ids = snap.docs.map((d) => d.id);
+    for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+      const chunk = ids.slice(i, i + BATCH_SIZE);
+      const batch = writeBatch(db);
+      for (const id of chunk) {
+        batch.delete(doc(db, col, id));
+      }
+      if (chunk.length > 0) await batch.commit();
+    }
+  }
+
+  await deleteDoc(doc(db, 'branches', branchId));
+};
+
 // ==================== Menus ====================
 const sortMenusByOrder = (menus: MenuItem[]): MenuItem[] =>
   [...menus].sort((a, b) => (a.sort_order ?? Number.MAX_SAFE_INTEGER) - (b.sort_order ?? Number.MAX_SAFE_INTEGER));

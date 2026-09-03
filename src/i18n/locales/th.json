@@ -267,13 +267,13 @@
   "setting": {
     "title": "ตั้งค่า",
     "subtitle": "จัดการเมนู สาขา และข้อมูลรับชำระเงิน",
-    "menuManage": "จัดการเมนู",
+    "menuManage": "เมนู",
     "menuDesc": "เพิ่ม แก้ไข ลบเมนู และจัดการสถานะ",
-    "branchManage": "จัดการสาขา",
+    "branchManage": "สาขา",
     "branchDesc": "จัดการข้อมูลสาขา รหัสสาขา พร้อมเพย์",
-    "usersManage": "จัดการผู้ใช้",
+    "usersManage": "ผู้ใช้",
     "usersDesc": "จัดการสิทธิ์ผู้ใช้งานระบบ",
-    "devicesManage": "จัดการอุปกรณ์",
+    "devicesManage": "อุปกรณ์",
     "devicesDesc": "เชื่อมต่อและจัดการอุปกรณ์ POS",
     "back": "กลับ",
     "comingSoon": "เร็วๆ นี้",
@@ -302,7 +302,11 @@
     "promptpayLabel": "เบอร์พร้อมเพย์รับเงิน (ตัวเลือก)",
     "prefixPlaceholder": "เช่น A, B, BKK",
     "phonePlaceholder": "08X-XXX-XXXX หรือ เลขบัตรประชาชน",
-    "cancel": "ยกเลิก"
+    "cancel": "ยกเลิก",
+    "delete": "ลบ",
+    "confirmDelete": "คุณแน่ใจหรือไม่ว่าต้องการลบสาขานี้?",
+    "deleted": "ลบสาขาสำเร็จ",
+    "deleteError": "ไม่สามารถลบสาขาได้"
   },
   "menu": {
     "nameRequired": "กรุณาระบุชื่อเมนู",
