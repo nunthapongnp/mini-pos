@@ -9,7 +9,7 @@ import { NumericFormat } from 'react-number-format';
 import { signOut } from 'firebase/auth';
 import { useTranslation } from 'react-i18next';
 import { auth } from '../../lib/firebase';
-import { openShift as openShiftDB, closeShift as closeShiftDB, getActiveShift, autoCloseStaleShift } from '../../lib/firestore';
+import { openShift as openShiftDB, closeShift as closeShiftDB, getActiveShift } from '../../lib/firestore';
 import { useAuthStore, useOnlineStore, useShiftStore } from '../../stores';
 import { toast } from 'sonner';
 import {
@@ -87,27 +87,16 @@ export default function Layout() {
     const restoreActiveShift = async () => {
       try {
         const activeShift = await getActiveShift(branchId);
-        if (!activeShift) return;
-        // A shift left open past midnight is auto-closed so a fresh one opens.
-        if (await autoCloseStaleActiveShift(activeShift)) {
-          clearShift();
-          return;
+        if (activeShift) {
+          setCurrentShift(activeShift);
         }
-        setCurrentShift(activeShift);
       } catch (err) {
         console.error('Failed to restore active shift:', err);
       }
     };
 
     restoreActiveShift();
-  }, [userProfile?.branch_id, setCurrentShift, clearShift]);
-
-  // Auto-close a shift that was left open past midnight (returns true when it closed).
-  const autoCloseStaleActiveShift = async (shift: NonNullable<typeof currentShift>): Promise<boolean> => {
-    const autoClosed = await autoCloseStaleShift(shift);
-    if (autoClosed) toast.info(t('layout.shiftAutoClosed'));
-    return autoClosed;
-  };
+  }, [userProfile?.branch_id, setCurrentShift]);
 
   const handleOpenShift = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,17 +109,12 @@ export default function Layout() {
       }
       const existingShift = await getActiveShift(branchId);
       if (existingShift) {
-        // A shift left open past midnight is auto-closed, then a fresh one opens.
-        const autoClosed = await autoCloseStaleActiveShift(existingShift);
-        if (!autoClosed) {
-          setCurrentShift(existingShift);
-          setShowOpenModal(false);
-          setStartingCash('');
-          toast.success(t('layout.storeAlreadyOpen'));
-          navigate('/pos');
-          return;
-        }
-        // autoClosed: fall through and open a fresh shift below.
+        setCurrentShift(existingShift);
+        setShowOpenModal(false);
+        setStartingCash('');
+        toast.success(t('layout.storeAlreadyOpen'));
+        navigate('/pos');
+        return;
       }
       const result = await openShiftDB({
         branchId,

@@ -72,7 +72,6 @@
     "storeOpenFailed": "เปิดร้านไม่สำเร็จ",
     "storeClosed": "ปิดร้านสำเร็จ",
     "storeCloseFailed": "ปิดร้านไม่สำเร็จ",
-    "shiftAutoClosed": "กะก่อนหน้าเปิดค้างไว้และถูกปิดอัตโนมัติตอนเที่ยงคืน",
     "openStore": "เปิดร้าน",
     "closeStore": "ปิดร้าน",
     "confirmOpenStore": "ยืนยันเปิดร้าน",
