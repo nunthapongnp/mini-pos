@@ -50,7 +50,7 @@ export default function Layout() {
   }, [isCollapsed]);
   const [showOpenModal, setShowOpenModal] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
-  const [startingCash, setStartingCash] = useState('');
+  const [startingCash, setStartingCash] = useState('0');
 
   const navigate = useNavigate();
   const { userProfile, logout: logoutStore } = useAuthStore();

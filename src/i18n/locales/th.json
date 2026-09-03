@@ -127,7 +127,13 @@
     "insufficientCash": "เงินรับมาไม่พอ ฿{{received}} / ฿{{total}}",
     "clear": "ล้าง",
     "cash": "เงินสด",
-    "transfer": "โอนเงิน"
+    "transfer": "โอนเงิน",
+    "noPromptpay": "สาขานี้ยังไม่ได้ตั้งค่าบัญชีพร้อมเพย์",
+    "scanPromptpay": "สแกนเพื่อชำระด้วยพร้อมเพย์",
+    "amount": "ยอดชำระ",
+    "paymentConfirmed": "ยืนยันการชำระเงิน",
+    "cancel": "ยกเลิก",
+    "completePayment": "ยืนยันการชำระเงิน"
   },
   "orders": {
     "storeClosed": "ร้านปิดอยู่",

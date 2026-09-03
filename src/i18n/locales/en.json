@@ -127,7 +127,13 @@
     "insufficientCash": "Insufficient cash ฿{{received}} / ฿{{total}}",
     "clear": "Clear",
     "cash": "Cash",
-    "transfer": "Transfer"
+    "transfer": "Transfer",
+    "noPromptpay": "This branch has no PromptPay account configured",
+    "scanPromptpay": "Scan to pay with PromptPay",
+    "amount": "Amount",
+    "paymentConfirmed": "Payment confirmed",
+    "cancel": "Cancel",
+    "completePayment": "Confirm payment"
   },
   "orders": {
     "storeClosed": "Store is closed",

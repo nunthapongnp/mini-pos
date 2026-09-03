@@ -4,8 +4,10 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useCartStore, useShiftStore, useAuthStore, useOnlineStore } from '../stores';
 import { createTransaction, getTransactionsByShift, getBranch } from '../lib/firestore';
-import { ArrowLeft, Banknote, CheckCircle2, Delete, QrCode } from 'lucide-react';
+import { buildPromptPayPayload } from '../lib/promptpay';
+import { ArrowLeft, Banknote, CheckCircle2, Delete, QrCode, X } from 'lucide-react';
 import { Button } from '@heroui/react';
+import { QRCodeSVG } from 'qrcode.react';
 import type { Transaction } from '../types';
 
 type PaymentMethod = 'cash' | 'transfer';
@@ -31,6 +33,9 @@ export default function Checkout() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [branchPrefix, setBranchPrefix] = useState('');
   const [branchWarning, setBranchWarning] = useState('');
+  const [branchPromptpay, setBranchPromptpay] = useState('');
+  const [qrPayload, setQrPayload] = useState('');
+  const [showQr, setShowQr] = useState(false);
 
   useEffect(() => {
     if (items.length === 0 && !successData) {
@@ -50,9 +55,11 @@ export default function Checkout() {
         const branch = await getBranch(branchId);
         if (branch?.branch_prefix) {
           setBranchPrefix(branch.branch_prefix);
+          setBranchPromptpay(branch.promptpay_no || '');
           setBranchWarning('');
         } else {
           setBranchPrefix('');
+          setBranchPromptpay('');
           setBranchWarning(t('checkout.branchMismatch'));
         }
       } catch (e) {
@@ -111,41 +118,32 @@ export default function Checkout() {
     setInputValue(netTotal.toString());
   };
 
-  const handlePayment = async (method: PaymentMethod) => {
-    if (receivedAmount < netTotal && method === 'cash') {
-      toast.error(t('checkout.insufficientPayment'));
-      return;
+  const getQueueNumber = async (): Promise<string> => {
+    let nextNum = 1;
+    if (currentShift?.shift_id) {
+      try {
+        const txs = await getTransactionsByShift(currentShift.shift_id);
+        nextNum = txs.length + 1;
+      } catch (e) { /* use 1 */ }
     }
+    return `${branchPrefix}-${String(nextNum).padStart(3, '0')}`;
+  };
 
-    if (!branchPrefix) {
-      toast.error(t('checkout.noBranchNoQueue'));
-      return;
-    }
+  const finalizePayment = async (method: PaymentMethod, queueNumber: string) => {
+    const transactionData: Omit<Transaction, 'tx_id'> = {
+      items: items.map(i => ({ menu_id: i.menu_id, name: i.name, qty: i.qty, price: i.price })),
+      subtotal,
+      discount,
+      net_total: netTotal,
+      payment_method: method,
+      queue_number: queueNumber,
+      shift_id: currentShift?.shift_id || null,
+      branch_id: userProfile?.branch_id || null,
+      status: 'completed',
+    };
 
     try {
       setIsProcessing(true);
-
-      let nextNum = 1;
-      if (currentShift?.shift_id) {
-        try {
-          const txs = await getTransactionsByShift(currentShift.shift_id);
-          nextNum = txs.length + 1;
-        } catch (e) { /* use 1 */ }
-      }
-      const queueNumber = `${branchPrefix}-${String(nextNum).padStart(3, '0')}`;
-
-      const transactionData: Omit<Transaction, 'tx_id'> = {
-        items: items.map(i => ({ menu_id: i.menu_id, name: i.name, qty: i.qty, price: i.price })),
-        subtotal,
-        discount,
-        net_total: netTotal,
-        payment_method: method,
-        queue_number: queueNumber,
-        shift_id: currentShift?.shift_id || null,
-        branch_id: userProfile?.branch_id || null,
-        status: 'completed',
-      };
-
       await createTransaction(transactionData);
 
       if (!isOnline) {
@@ -162,6 +160,48 @@ export default function Checkout() {
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handleCashPayment = async () => {
+    if (receivedAmount < netTotal) {
+      toast.error(t('checkout.insufficientPayment'));
+      return;
+    }
+    if (!branchPrefix) {
+      toast.error(t('checkout.noBranchNoQueue'));
+      return;
+    }
+    const queueNumber = await getQueueNumber();
+    await finalizePayment('cash', queueNumber);
+  };
+
+  const handleTransferPressed = async () => {
+    if (!branchPromptpay) {
+      toast.error(t('checkout.noPromptpay'));
+      return;
+    }
+    if (!branchPrefix) {
+      toast.error(t('checkout.noBranchNoQueue'));
+      return;
+    }
+    try {
+      const payload = buildPromptPayPayload(branchPromptpay, netTotal);
+      setQrPayload(payload);
+      setShowQr(true);
+    } catch (error) {
+      console.error('QR generation error:', error);
+      toast.error(t('checkout.paymentError'));
+    }
+  };
+
+  const handleConfirmTransfer = async () => {
+    if (!branchPrefix) {
+      toast.error(t('checkout.noBranchNoQueue'));
+      return;
+    }
+    setShowQr(false);
+    const queueNumber = await getQueueNumber();
+    await finalizePayment('transfer', queueNumber);
   };
 
   if (successData) {
@@ -314,11 +354,11 @@ export default function Checkout() {
               </Button>
             </div>
 
-            {cashInsufficient && (
+            {/*{cashInsufficient && (
               <p className="col-span-12 flex items-center justify-center text-center text-xs font-semibold text-red-600">
                 {t('checkout.insufficientCash', { received: receivedAmount.toLocaleString(), total: netTotal.toLocaleString() })}
               </p>
-            )}
+            )}*/}
 
             <div className="col-span-12 grid grid-cols-3 gap-1.5 sm:gap-2">
               <Button
@@ -330,7 +370,7 @@ export default function Checkout() {
               </Button>
               <Button
                 variant="primary"
-                onPress={() => handlePayment('cash')}
+                onPress={handleCashPayment}
                 isDisabled={isProcessing || cashInsufficient}
                 className="pos-btn-primary h-full w-full rounded-lg disabled:opacity-50"
               >
@@ -338,7 +378,7 @@ export default function Checkout() {
               </Button>
               <Button
                 variant="primary"
-                onPress={() => handlePayment('transfer')}
+                onPress={handleTransferPressed}
                 isDisabled={isProcessing}
                 className="pos-btn-primary h-full w-full rounded-lg"
               >
@@ -348,6 +388,41 @@ export default function Checkout() {
           </div>
         </section>
       </div>
+
+      {showQr && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-black text-[var(--pos-text)]">{t('checkout.scanPromptpay')}</h2>
+              <Button
+                variant="ghost"
+                isIconOnly
+                onPress={() => setShowQr(false)}
+                className="min-h-8 min-w-8 rounded-lg text-[var(--pos-muted)]"
+                aria-label={t('checkout.cancel')}
+              >
+                <X size={18} />
+              </Button>
+            </div>
+
+            <div className="mx-auto mb-4 w-fit rounded-xl border border-[var(--pos-border)] bg-white p-3">
+              <QRCodeSVG value={qrPayload} size={200} level="M" />
+            </div>
+
+            <p className="text-xs font-semibold text-[var(--pos-muted)]">{t('checkout.amount')}</p>
+            <p className="mb-5 text-3xl font-black text-[var(--pos-text)]">฿{netTotal.toLocaleString()}</p>
+
+            <Button
+              variant="primary"
+              onPress={handleConfirmTransfer}
+              isDisabled={isProcessing}
+              className="pos-btn-primary w-full rounded-lg"
+            >
+              <CheckCircle2 size={18} /> {t('checkout.completePayment')}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
